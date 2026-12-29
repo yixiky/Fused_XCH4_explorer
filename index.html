@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fused XCH4 explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1622);--ink:light-dark(#082a54,#e8eef5);--mute:light-dark(#566577,#9fb0c3);--line:light-dark(#d5dde6,#2a3a4c);--red:#e4002b;--sea:light-dark(#f3f6f9,#0f1b28);--land:light-dark(#e1e6ec,#22313f);--panel:light-dark(#f6f8fb,#111e2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+:lang(zh) body,:lang(ko) body{font-family:Archivo,"Noto Sans SC","Noto Sans KR","Microsoft YaHei","Malgun Gothic",system-ui,sans-serif}
+pre,.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+a{color:inherit}
+button,select,input{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* header */
+.hero{border-top:8px solid var(--ink);padding:14px 0 4px}
+.top{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.top select{min-height:36px;font-size:14px;padding:0 10px;border-color:var(--line)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:6px 0 0;font-weight:800;font-stretch:112%}
+.ptitle{margin:10px 0 0;font-size:19px;font-weight:600;line-height:1.35;max-width:62ch}
+.cite{margin:8px 0 0;font-size:14px;color:var(--mute);max-width:80ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;margin-top:18px;border-top:1px solid var(--line)}
+.fig{padding:10px 16px 10px 0}
+.fig b{display:block;font-size:30px;font-weight:800;font-stretch:112%;line-height:1.1}
+.fig b.up{color:var(--red)}
+.fig span{font-size:13px;color:var(--mute)}
+
+/* what you can do */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0;margin:16px 0 0;border-top:3px solid var(--ink)}
+.card{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:none;min-height:0;height:auto;cursor:pointer;transition:background-color .15s,color .15s}
+.card:hover,.card:focus-visible{background:var(--ink);color:var(--bg)}
+.card:hover .ic,.card:hover .cd,.card:focus-visible .ic,.card:focus-visible .cd{color:var(--bg)}
+.card .ic{flex:none;width:28px;height:28px;display:grid;place-items:center;color:var(--ink)}
+.card .ic svg{width:24px;height:24px}
+.card .ct{display:block;margin:0 0 2px;font-size:18px;font-weight:800;font-stretch:108%}
+.card .cd{display:block;font-size:14px;color:var(--mute)}
+
+/* explorer */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:3px solid var(--ink);margin-top:18px}
+.seg{display:flex}.seg button+button{border-left:0}
+.time{display:flex;align-items:center;gap:10px;flex:1 1 320px}
+.time input{flex:1;accent-color:var(--red);min-height:44px;border:0;padding:0}
+.mlabel{font-weight:800;font-size:20px;font-stretch:112%;min-width:6.5em}
+.find{flex:1 1 230px}.find input{width:100%;background:light-dark(#e8f0f8,#24456a);border-color:light-dark(#c6d6e8,#5f88b3)}.find input::placeholder{color:light-dark(#566577,#c9d7e6)}.find input:hover{border-color:var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;border:1px solid var(--line);background:var(--sea);touch-action:none;user-select:none}
+canvas#map{display:block;width:100%;height:min(62vh,560px);cursor:crosshair}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column}
+.zoom button{width:44px;padding:0}.zoom button+button{border-top:0}
+.hint{position:absolute;left:8px;top:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;padding:4px 8px;max-width:70%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:3px 7px;display:none;white-space:nowrap}
+.legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);padding:8px 0;flex-wrap:wrap}
+.legend i{flex:1 1 160px;height:12px;max-width:360px;background:linear-gradient(90deg,#313695,#4575b4,#74add1,#abd9e9,#e0f3f8,#ffffbf,#fee090,#fdae61,#f46d43,#d73027,#a50026)}
+.side h2{font-size:22px;margin:0 0 2px;font-weight:800;font-stretch:112%;line-height:1.15}
+.side .where{color:var(--mute);font-size:14px;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin:10px 0}
+.stats div{padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
+.stats b{font-size:19px;white-space:nowrap;font-weight:800;font-stretch:112%;display:block;line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+svg.chart{width:100%;height:220px;display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.btn-dl{background:var(--ink);color:var(--bg);font-weight:700}
+
+/* sections */
+section{padding:26px 0 8px;border-top:3px solid var(--ink);margin-top:26px;scroll-margin-top:12px}
+section>h2{font-size:26px;font-weight:800;font-stretch:112%;margin:0 0 6px;line-height:1.1}
+.sub{color:var(--mute);margin:0 0 14px;max-width:72ch}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.step{border-top:1px solid var(--line);padding:12px 0 0}
+.step h3{margin:0 0 10px;font-size:17px;font-weight:800;display:flex;gap:8px;align-items:center}
+.step h3 i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;background:var(--ink);color:var(--bg);font-size:14px}
+.step label{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
+.step select,.step input{width:100%}
+.step select,.step input:not([type=radio]){background:light-dark(#e8f0f8,#24456a);border-color:light-dark(#c6d6e8,#5f88b3);color:var(--ink);cursor:pointer}
+.step input:not([type=radio]){cursor:text}.step input::placeholder{color:light-dark(#566577,#c9d7e6)}
+.step select:hover,.step input:not([type=radio]):hover{border-color:var(--ink)}
+.step select option{background:var(--bg);color:var(--ink)}
+.radios{display:flex;flex-wrap:wrap;gap:6px}
+.radios label{margin:0;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;cursor:pointer;min-height:36px}
+.radios input{width:auto;min-height:0;accent-color:var(--ink)}
+.radios label:hover{border-color:var(--ink)}
+.radios label:has(input:checked){border-color:var(--ink);background:light-dark(#e8f0f8,#e8eef5);color:#082a54;font-weight:600}
+.radios label:has(input:checked) input,.fmt label:has(input:checked) input{accent-color:#082a54}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.months{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fmt label{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px;padding:8px 10px;border:1px solid transparent;color:var(--ink);font-size:14px;cursor:pointer}
+.fmt label:hover{border-color:var(--line)}
+.fmt label:has(input:checked){border-color:var(--ink);background:light-dark(#e8f0f8,#e8eef5);color:#082a54;font-weight:600}
+.fmt label:has(input:checked) small{font-weight:400;color:#3d5573}
+.radios input:focus-visible,.fmt input:focus-visible{outline:none}
+.radios label:has(input:focus-visible),.fmt label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.fmt input{width:auto;min-height:0;margin-top:4px;accent-color:var(--ink)}
+.fmt small{display:block;color:var(--mute);font-size:12px}
+.dlbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dlbar #dlsum{flex:1 1 280px;font-size:14px}
+.dlbar #dlmsg{flex-basis:100%;font-size:14px;color:var(--ink)}
+.zen{margin-top:12px;font-size:14px;color:var(--mute)}
+.zen a{color:var(--ink);font-weight:600}
+.cites{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.citebox{border-top:1px solid var(--line);padding-top:12px}
+.citebox h3{margin:0 0 6px;font-size:17px;font-weight:800}
+.citebox p{margin:0;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.citebox a{color:var(--ink)}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:16px 0 40px;font-size:13px;color:var(--mute)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="wrap">
+    <div class="top">
+      <select id="lang" aria-label="Language"><option value="en">English</option><option value="zh">中文</option><option value="ko">한국어</option></select>
+      <select id="theme" aria-label="Theme"><option value="auto" data-i="thAuto">Auto</option><option value="light" data-i="thLight">Light</option><option value="dark" data-i="thDark">Dark</option></select>
+    </div>
+    <h1 data-i="title">Fused XCH₄ explorer</h1>
+    <p class="ptitle">Enhanced methane monitoring: a globally harmonized daily 0.1° XCH₄ through machine learning-based fusion of GOSAT, GOSAT-2, and TROPOMI</p>
+    <p class="cite">Keya et al. (2026), <i>Atmospheric Measurement Techniques</i>, 19, 4313–4334. <a href="https://doi.org/10.5194/amt-19-4313-2026">doi:10.5194/amt-19-4313-2026</a> · <span data-i="data">Data</span>: <a href="https://doi.org/10.5281/zenodo.20304047">doi:10.5281/zenodo.20304047</a></p>
+    <div class="figs" id="figs"></div>
+  </div>
+</div>
+
+<div class="wrap">
+<div class="cards">
+  <button class="card c-blue" id="go-explore"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>
+    <span><span class="ct" data-i="c1t">Explore the maps</span><span class="cd" data-i="c1d">Play 48 monthly maps, zoom in anywhere, and swipe to compare two months.</span></span></button>
+  <button class="card c-teal" id="go-place"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+    <span><span class="ct" data-i="c2t">Pick a place</span><span class="cd" data-i="c2d">Click a cell, draw a box, or choose a country or region to see its time series and trend.</span></span></button>
+  <button class="card c-orange" id="go-dl"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></span>
+    <span><span class="ct" data-i="c3t">Download data</span><span class="cd" data-i="c3d">Get data for a country, a region, or your own box as NetCDF, GeoTIFF or CSV.</span></span></button>
+</div>
+
+<div id="explore" style="scroll-margin-top:12px">
+<div class="bar">
+  <div class="time">
+    <button id="play" aria-pressed="false"></button>
+    <input type="range" id="month" min="0" max="47" value="18" aria-label="Month">
+    <span class="mlabel" id="mlabel">–</span>
+  </div>
+  <div class="seg" role="group" aria-label="Mode">
+    <button id="m-explore" aria-pressed="true" data-i="mPixel">Pixel</button>
+    <button id="m-region" aria-pressed="false" data-i="mBox">Draw box</button>
+    <button id="m-compare" aria-pressed="false" data-i="mCompare">Compare</button>
+  </div>
+  <select id="month2" aria-label="Compare with month" hidden></select>
+  <div class="find"><input id="find" list="findlist" autocomplete="off" data-ip="findPh" placeholder="Find a country or region…" aria-label="Find a country or region"><datalist id="findlist"></datalist></div>
+</div>
+
+<div class="main">
+  <div>
+    <div class="mapbox" id="mapbox">
+      <canvas id="map" aria-label="Map of monthly mean XCH4"></canvas>
+      <div class="hint" id="hint"></div>
+      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view">⟲</button></div>
+      <div class="tip" id="tip"></div>
+      <div class="loading" id="loading">Loading…</div>
+    </div>
+    <div class="legend"><span>1775</span><i></i><span>1975 ppb</span><span data-i="legend">· monthly mean, 0.1° cells</span></div>
+  </div>
+  <aside class="side">
+    <h2 id="st-title"></h2>
+    <p class="where" id="st-where"></p>
+    <div class="stats" id="stats"></div>
+    <svg class="chart" id="chart" role="img" aria-label="Monthly XCH4 time series"></svg>
+    <div class="acts">
+      <button id="copycsv" class="btn-ghost" data-i="copyCsv">Copy CSV</button>
+      <button id="seldl" class="btn-dl" data-i="dlThis">Download this area</button>
+      <span class="note" id="copied" aria-live="polite"></span>
+    </div>
+    <p class="note" data-i="chartNote">Purple: your selection. Grey: global land average. Trend: average change per year, 2020–2023.</p>
+  </aside>
+</div>
+</div>
+
+<section id="download">
+  <h2 data-i="dlTitle">Download data</h2>
+  <p class="sub" data-i="dlSub">Clip the monthly maps to the area and months you need.</p>
+  <div class="dl">
+    <div class="step">
+      <h3><i>1</i><span data-i="s1">Area</span></h3>
+      <div class="radios" role="radiogroup">
+        <label><input type="radio" name="atype" value="country" checked><span data-i="aCountry">Country</span></label>
+        <label><input type="radio" name="atype" value="region"><span data-i="aRegion">Region</span></label>
+        <label><input type="radio" name="atype" value="sel"><span data-i="aSel">Map selection</span></label>
+        <label><input type="radio" name="atype" value="box"><span data-i="aBox">Coordinates</span></label>
+      </div>
+      <div id="a-country"><label for="dlcountry" data-i="aCountry">Country</label><input id="dlcountry" list="countrylist" autocomplete="off" data-ip="countryPh" placeholder="Type a country…"><datalist id="countrylist"></datalist></div>
+      <div id="a-region" hidden><label for="dlregion" data-i="aRegion">Region</label><select id="dlregion"></select></div>
+      <div id="a-sel" hidden><p class="note" id="selinfo"></p></div>
+      <div id="a-box" hidden>
+        <div class="coords">
+          <div><label for="bS" data-i="south">South</label><input id="bS" type="number" step="0.1" min="-60" max="80" value="20"></div>
+          <div><label for="bN" data-i="north">North</label><input id="bN" type="number" step="0.1" min="-60" max="80" value="27"></div>
+          <div><label for="bW" data-i="west">West</label><input id="bW" type="number" step="0.1" min="-180" max="180" value="88"></div>
+          <div><label for="bE" data-i="east">East</label><input id="bE" type="number" step="0.1" min="-180" max="180" value="93"></div>
+        </div>
+        <p class="note" data-i="coordNote">Degrees. Use negative values for south and west.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3><i>2</i><span data-i="s2">Months</span></h3>
+      <div class="months">
+        <div><label for="m0" data-i="from">From</label><select id="m0"></select></div>
+        <div><label for="m1" data-i="to">To</label><select id="m1"></select></div>
+      </div>
+    </div>
+    <div class="step fmt">
+      <h3><i>3</i><span data-i="s3">Format</span></h3>
+      <label><input type="radio" name="fmt" value="nc" checked><span>NetCDF (.nc)<small data-i="fNc">Grid with lat, lon and time. Python, Panoply, GIS.</small></span></label>
+      <label><input type="radio" name="fmt" value="tif"><span>GeoTIFF (.tif)<small data-i="fTif">One band per month. QGIS, ArcGIS.</small></span></label>
+      <label><input type="radio" name="fmt" value="csv"><span>CSV<small data-i="fCsv">Every cell: lat, lon, month, XCH₄.</small></span></label>
+      <label><input type="radio" name="fmt" value="mean"><span><span data-i="fMeanT">CSV, area average</span><small data-i="fMean">One value per month for the whole area.</small></span></label>
+    </div>
+  </div>
+  <div class="dlbar">
+    <span id="dlsum"></span>
+    <button id="dlgo" class="btn-dl" data-i="dlBtn">Download</button>
+    <span id="dlmsg" aria-live="polite"></span>
+  </div>
+  <p class="zen"><span data-i="zenNote">Need daily data or every variable?</span> <a href="https://doi.org/10.5281/zenodo.20304047" data-i="zenLink">Full dataset on Zenodo →</a></p>
+</section>
+
+<section id="cite">
+  <h2 data-i="citeTitle">How to cite</h2>
+  <p class="sub" data-i="citeSub">If you use these data, please cite both the paper and the dataset.</p>
+  <div class="cites">
+    <div class="citebox">
+      <h3 data-i="citePaper">Paper</h3>
+      <p>Keya, J. N., Kim, Y., Choi, H., and Im, J.: Enhanced methane monitoring: a globally harmonized daily 0.1° XCH<sub>4</sub> through machine learning-based fusion of GOSAT, GOSAT-2, and TROPOMI, Atmos. Meas. Tech., 19, 4313–4334, <a href="https://doi.org/10.5194/amt-19-4313-2026">https://doi.org/10.5194/amt-19-4313-2026</a>, 2026.</p>
+      <div class="acts"><button class="btn-ghost" data-cite="paper" data-kind="text" data-i="copyText">Copy citation</button><button class="btn-ghost" data-cite="paper" data-kind="bib" data-i="copyBib">Copy BibTeX</button><span class="note" aria-live="polite"></span></div>
+    </div>
+    <div class="citebox">
+      <h3 data-i="citeData">Dataset</h3>
+      <p>Keya, J. N., Kim, Y., Choi, H., and Im, J.: A global harmonized daily 0.1° XCH<sub>4</sub> from GOSAT, GOSAT-2, and TROPOMI using machine learning-based bias correction and data fusion (v2), Zenodo [data set], <a href="https://doi.org/10.5281/zenodo.20304047">https://doi.org/10.5281/zenodo.20304047</a>, 2026.</p>
+      <div class="acts"><button class="btn-ghost" data-cite="data" data-kind="text" data-i="copyText">Copy citation</button><button class="btn-ghost" data-cite="data" data-kind="bib" data-i="copyBib">Copy BibTeX</button><span class="note" aria-live="polite"></span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 data-i="covTitle">Daily coverage</h2>
+  <p class="sub" data-i="covSub">Share of land cells with a fused value each day. The shaded band marks the month on the map.</p>
+  <svg class="chart" id="cov" role="img" aria-label="Daily fused coverage"></svg>
+</section>
+
+<footer data-i="footer"></footer>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const VMIN=1775,VMAX=1975,SEL_LIGHT='#e4002b',SEL_DARK='#e4002b';
+const STOPS=['#313695','#4575b4','#74add1','#abd9e9','#e0f3f8','#ffffbf','#fee090','#fdae61','#f46d43','#d73027','#a50026'];
+const PRESETS=[
+  [{en:'Permian Basin, USA',zh:'二叠纪盆地（美国）',ko:'퍼미안 분지 (미국)'},-104.5,30.5,-100.5,33.5],
+  [{en:'Turkmenistan',zh:'土库曼斯坦',ko:'투르크메니스탄'},52,36,62,42.5],
+  [{en:'Indo-Gangetic Plain',zh:'印度河-恒河平原',ko:'인도-갠지스 평원'},74,23,90,31],
+  [{en:'Sudd wetlands, South Sudan',zh:'苏德沼泽（南苏丹）',ko:'수드 습지 (남수단)'},29,6,33,10],
+  [{en:'Central Amazon',zh:'亚马孙中部',ko:'아마존 중부'},-70,-12,-50,0],
+  [{en:'West Siberian Lowland',zh:'西西伯利亚低地',ko:'서시베리아 저지'},65,55,85,65],
+  [{en:'Eastern China',zh:'中国东部',ko:'중국 동부'},110,28,122,40],
+  [{en:'Congo Basin',zh:'刚果盆地',ko:'콩고 분지'},15,-5,28,5]
+];
+
+/* ---------- i18n ---------- */
+const I18N={
+en:{citeTitle:'How to cite',citeSub:'If you use these data, please cite both the paper and the dataset.',citePaper:'Paper',citeData:'Dataset',copyText:'Copy citation',copyBib:'Copy BibTeX',title:'Fused XCH₄ explorer',data:'Data',thAuto:'Theme: auto',thLight:'Theme: light',thDark:'Theme: dark',
+  f1:'global land average, Jan 2020 → Jan 2023',f2:'global land average, Dec 2023',f3:'average daily land coverage',
+  c1t:'Explore the maps',c1d:'Play 48 monthly maps, zoom in anywhere, and swipe to compare two months.',
+  c2t:'Pick a place',c2d:'Click a cell, draw a box, or choose a country or region to see its time series and trend.',
+  c3t:'Download data',c3d:'Get data for a country, a region, or your own box as NetCDF, GeoTIFF or CSV.',
+  play:'▶ Play',pause:'❚❚ Pause',mPixel:'Pixel',mBox:'Draw box',mCompare:'Compare',findPh:'Find a country or region…',
+  hExplore:'Click a cell for its time series. Drag to pan, scroll to zoom.',hRegion:'Drag a box to get the regional mean.',hCompare:'Drag the handle to swipe between the two months.',
+  legend:'· monthly mean, 0.1° cells',glob:'Global land average',globWhere:'Click the map, draw a box, or choose a country',
+  cell:'Selected cell',cellAt:'0.1° cell at',box:'Your box',countryWhere:'Land cells inside the border',
+  trend:'trend 2020–2023',mean:'mean 2020–2023',nodata:'no data',loading:'loading…',
+  copyCsv:'Copy CSV',copied:'Copied',copyBlocked:'Copy blocked in this browser',dlThis:'Download this area',
+  chartNote:'Purple: your selection. Grey: global land average. Trend: average change per year, 2020–2023.',
+  dlTitle:'Download data',dlSub:'Clip the monthly maps to the area and months you need.',
+  s1:'Area',s2:'Months',s3:'Format',aCountry:'Country',aRegion:'Region',aSel:'Map selection',aBox:'Coordinates',countryPh:'Type a country…',
+  selNone:'Nothing selected on the map yet. Click a cell, draw a box, or pick a country above.',
+  south:'South',north:'North',west:'West',east:'East',coordNote:'Degrees. Use negative values for south and west.',
+  from:'From',to:'To',fNc:'Grid with lat, lon and time. Python, Panoply, GIS.',fTif:'One band per month. QGIS, ArcGIS.',fCsv:'Every cell: lat, lon, month, XCH₄.',
+  fMeanT:'CSV, area average',fMean:'One value per month for the whole area.',dlBtn:'Download',preparing:'Preparing…',
+  sum:'{area} · {cells} cells · {months} months · about {size}',sumMean:'{area} · {cells} cells · {months} months',
+  errArea:'Choose an area first.',errBig:'Too large to prepare in the browser. Choose fewer months, a smaller area, the area-average CSV, or the full dataset on Zenodo.',
+  errEmpty:'No land cells in this area.',errTiny:'This country is too small for the 0.1° grid.',done:'Done: {file}',fail:'Download failed: {e}',
+  zenNote:'Need daily data or every variable?',zenLink:'Full dataset on Zenodo →',
+  covTitle:'Daily coverage',covSub:'Share of land cells with a fused value each day. The shaded band marks the month on the map.',
+  footer:'Monthly means of the daily Fused XCH₄ dataset (Keya et al., 2026), 2020–2023, 0.1°. Full daily data on Zenodo, CC BY 4.0. Basemap and borders: Natural Earth.',
+  loadFail:'Could not load data: ',mon:(y,m)=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y,num:n=>n.toLocaleString('en-US')},
+zh:{citeTitle:'引用方式',citeSub:'使用这些数据时，请同时引用论文和数据集。',citePaper:'论文',citeData:'数据集',copyText:'复制引文',copyBib:'复制 BibTeX',title:'融合 XCH₄ 浏览器',data:'数据',thAuto:'主题：自动',thLight:'主题：浅色',thDark:'主题：深色',
+  f1:'全球陆地平均，2020年1月 → 2023年1月',f2:'全球陆地平均，2023年12月',f3:'平均每日陆地覆盖率',
+  c1t:'浏览地图',c1d:'播放48幅月度地图，放大任意地区，并滑动对比两个月份。',
+  c2t:'选择地点',c2d:'点击网格、框选区域，或选择国家或地区，查看时间序列和趋势。',
+  c3t:'下载数据',c3d:'按国家、地区或自定义范围下载 NetCDF、GeoTIFF 或 CSV 数据。',
+  play:'▶ 播放',pause:'❚❚ 暂停',mPixel:'网格',mBox:'框选',mCompare:'对比',findPh:'搜索国家或地区…',
+  hExplore:'点击网格查看时间序列。拖动平移，滚轮缩放。',hRegion:'拖动框选以获取区域平均值。',hCompare:'拖动滑块在两个月份之间切换。',
+  legend:'· 月平均，0.1° 网格',glob:'全球陆地平均',globWhere:'点击地图、框选区域或选择国家',
+  cell:'所选网格',cellAt:'0.1° 网格，位于',box:'自定义范围',countryWhere:'国界内的陆地网格',
+  trend:'2020–2023 趋势',mean:'2020–2023 平均',nodata:'无数据',loading:'加载中…',
+  copyCsv:'复制 CSV',copied:'已复制',copyBlocked:'此浏览器不允许复制',dlThis:'下载此范围',
+  chartNote:'紫色：所选范围。灰色：全球陆地平均。趋势：2020–2023 年平均每年变化。',
+  dlTitle:'下载数据',dlSub:'将月度地图裁剪到所需的范围和月份。',
+  s1:'范围',s2:'月份',s3:'格式',aCountry:'国家',aRegion:'地区',aSel:'地图选区',aBox:'坐标',countryPh:'输入国家名称…',
+  selNone:'地图上尚未选择。请点击网格、框选区域或在上方选择国家。',
+  south:'南',north:'北',west:'西',east:'东',coordNote:'单位为度。南纬和西经请用负数。',
+  from:'从',to:'到',fNc:'含纬度、经度和时间的网格。适用于 Python、Panoply、GIS。',fTif:'每月一个波段。适用于 QGIS、ArcGIS。',fCsv:'每个网格：纬度、经度、月份、XCH₄。',
+  fMeanT:'CSV，区域平均',fMean:'整个范围每月一个值。',dlBtn:'下载',preparing:'正在准备…',
+  sum:'{area} · {cells} 个网格 · {months} 个月 · 约 {size}',sumMean:'{area} · {cells} 个网格 · {months} 个月',
+  errArea:'请先选择范围。',errBig:'数据量过大，无法在浏览器中生成。请减少月份、缩小范围、选择区域平均 CSV，或从 Zenodo 下载完整数据集。',
+  errEmpty:'该范围内没有陆地网格。',errTiny:'该国家面积太小，在 0.1° 网格中无法表示。',done:'完成：{file}',fail:'下载失败：{e}',
+  zenNote:'需要逐日数据或全部变量？',zenLink:'Zenodo 完整数据集 →',
+  covTitle:'每日覆盖率',covSub:'每天有融合值的陆地网格比例。阴影表示地图当前显示的月份。',
+  footer:'逐日融合 XCH₄ 数据集（Keya 等，2026）的月平均值，2020–2023，0.1°。完整逐日数据见 Zenodo，CC BY 4.0。底图与国界：Natural Earth。',
+  loadFail:'数据加载失败：',mon:(y,m)=>`${y}年${m}月`,num:n=>n.toLocaleString('zh-CN')},
+ko:{citeTitle:'인용 방법',citeSub:'이 자료를 사용할 때는 논문과 데이터셋을 함께 인용해 주세요.',citePaper:'논문',citeData:'데이터셋',copyText:'인용문 복사',copyBib:'BibTeX 복사',title:'융합 XCH₄ 탐색기',data:'자료',thAuto:'테마: 자동',thLight:'테마: 라이트',thDark:'테마: 다크',
+  f1:'전 지구 육지 평균, 2020년 1월 → 2023년 1월',f2:'전 지구 육지 평균, 2023년 12월',f3:'일평균 육지 관측 비율',
+  c1t:'지도 탐색',c1d:'48개의 월별 지도를 재생하고, 원하는 곳을 확대하고, 두 달을 밀어서 비교하세요.',
+  c2t:'장소 선택',c2d:'격자를 클릭하거나 영역을 그리거나 국가·지역을 선택해 시계열과 추세를 확인하세요.',
+  c3t:'데이터 다운로드',c3d:'국가, 지역 또는 직접 지정한 영역의 자료를 NetCDF, GeoTIFF, CSV로 받으세요.',
+  play:'▶ 재생',pause:'❚❚ 일시정지',mPixel:'격자',mBox:'영역 그리기',mCompare:'비교',findPh:'국가 또는 지역 검색…',
+  hExplore:'격자를 클릭하면 시계열이 표시됩니다. 드래그로 이동, 스크롤로 확대·축소.',hRegion:'드래그하여 영역 평균을 구하세요.',hCompare:'핸들을 드래그해 두 달을 비교하세요.',
+  legend:'· 월평균, 0.1° 격자',glob:'전 지구 육지 평균',globWhere:'지도를 클릭하거나 영역을 그리거나 국가를 선택하세요',
+  cell:'선택한 격자',cellAt:'0.1° 격자 위치',box:'지정한 영역',countryWhere:'국경 안의 육지 격자',
+  trend:'2020–2023 추세',mean:'2020–2023 평균',nodata:'자료 없음',loading:'불러오는 중…',
+  copyCsv:'CSV 복사',copied:'복사됨',copyBlocked:'이 브라우저에서는 복사할 수 없습니다',dlThis:'이 영역 다운로드',
+  chartNote:'보라색: 선택 영역. 회색: 전 지구 육지 평균. 추세: 2020–2023년 연평균 변화.',
+  dlTitle:'데이터 다운로드',dlSub:'필요한 영역과 기간만 잘라 월별 지도를 받으세요.',
+  s1:'영역',s2:'기간',s3:'형식',aCountry:'국가',aRegion:'지역',aSel:'지도 선택 영역',aBox:'좌표',countryPh:'국가 이름 입력…',
+  selNone:'지도에서 아직 선택하지 않았습니다. 격자를 클릭하거나 영역을 그리거나 위에서 국가를 고르세요.',
+  south:'남',north:'북',west:'서',east:'동',coordNote:'단위는 도입니다. 남위와 서경은 음수로 입력하세요.',
+  from:'시작',to:'끝',fNc:'위도·경도·시간 격자. Python, Panoply, GIS용.',fTif:'월별 밴드. QGIS, ArcGIS용.',fCsv:'모든 격자: 위도, 경도, 월, XCH₄.',
+  fMeanT:'CSV, 영역 평균',fMean:'영역 전체의 월별 값 하나.',dlBtn:'다운로드',preparing:'준비 중…',
+  sum:'{area} · 격자 {cells}개 · {months}개월 · 약 {size}',sumMean:'{area} · 격자 {cells}개 · {months}개월',
+  errArea:'먼저 영역을 선택하세요.',errBig:'브라우저에서 만들기에는 너무 큽니다. 기간이나 영역을 줄이거나, 영역 평균 CSV 또는 Zenodo의 전체 자료를 이용하세요.',
+  errEmpty:'이 영역에는 육지 격자가 없습니다.',errTiny:'이 국가는 0.1° 격자로 나타내기에 너무 작습니다.',done:'완료: {file}',fail:'다운로드 실패: {e}',
+  zenNote:'일별 자료나 전체 변수가 필요하신가요?',zenLink:'Zenodo 전체 자료 →',
+  covTitle:'일별 관측 비율',covSub:'매일 융합 값이 있는 육지 격자의 비율입니다. 음영은 지도에 표시된 달입니다.',
+  footer:'일별 융합 XCH₄ 자료(Keya 외, 2026)의 월평균, 2020–2023, 0.1°. 전체 일별 자료는 Zenodo, CC BY 4.0. 배경 지도와 국경: Natural Earth.',
+  loadFail:'자료를 불러오지 못했습니다: ',mon:(y,m)=>`${y}년 ${m}월`,num:n=>n.toLocaleString('ko-KR')}};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let LANG=(()=>{const s=store.get('xch4-lang');if(s&&I18N[s])return s;const n=(navigator.language||'en').slice(0,2);return I18N[n]?n:'en'})();
+const t=(k,v)=>{let s=I18N[LANG][k];if(s===undefined)s=I18N.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
+const pname=p=>p[0][LANG]||p[0].en;
+const cname=c=>c[LANG]||c.n;
+
+/* ---------- theme ---------- */
+function setTheme(v){if(v==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',v);$('theme').value=v;store.set('xch4-theme',v)}
+const isDark=()=>{const a=document.documentElement.getAttribute('data-theme');return a?a==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const selColor=()=>isDark()?SEL_DARK:SEL_LIGHT;
+
+const fLat=v=>`${Math.abs(v).toFixed(1)}°${v<0?'S':'N'}`,fLon=v=>`${Math.abs(v).toFixed(1)}°${v<0?'W':'E'}`;
+let IDX=null,G=null,COUNTRIES=null;
+const lut=new Uint8ClampedArray(256*3);
+{ const rgb=STOPS.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+  for(let i=0;i<256;i++){const q=i/255*(rgb.length-1),k=Math.min(rgb.length-2,Math.floor(q)),f=q-k;
+    for(let c=0;c<3;c++)lut[i*3+c]=rgb[k][c]+(rgb[k+1][c]-rgb[k][c])*f;}}
+
+const st={mi:18,mi2:6,mode:'explore',sel:null,view:null,div:0.5,playing:false};
+const mapCache=new Map(),imgCache=new Map(),tileCache=new Map();
+const cv=$('map'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,landPath=null;
+const ym=i=>{const k=IDX.months[i];return[+k.slice(0,4),+k.slice(4)]};
+const fmtM=i=>{const [y,m]=ym(i);return I18N[LANG].mon(y,m)};
+
+async function getBin(url,keep=true){
+  if(keep&&tileCache.has(url))return tileCache.get(url);
+  const p=(async()=>{
+    const r=await fetch(url);if(!r.ok)throw new Error(url.split('/').pop()+' '+r.status);
+    const buf=new Uint8Array(await r.arrayBuffer());let out=buf;
+    if(buf[0]===0x1f&&buf[1]===0x8b){const s=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));out=new Uint8Array(await new Response(s).arrayBuffer())}
+    return new Uint16Array(out.buffer,out.byteOffset,out.byteLength>>1);
+  })();
+  if(keep){tileCache.set(url,p);p.catch(()=>tileCache.delete(url))}
+  return p;
+}
+const dec=v=>v?IDX.encoding.offset+v*IDX.encoding.scale:NaN;
+
+async function monthImage(i){
+  if(imgCache.has(i)){const p=imgCache.get(i);imgCache.delete(i);imgCache.set(i,p);return p}
+  const p=(async()=>{
+    const a=await getBin(`data/map/m_${IDX.months[i]}.bin.gz`,false);
+    const c=document.createElement('canvas');c.width=G.cols;c.height=G.rows;
+    const g=c.getContext('2d'),im=g.createImageData(G.cols,G.rows),d=im.data;
+    for(let k=0;k<a.length;k++){const v=a[k];if(!v)continue;
+      let q=Math.round((dec(v)-VMIN)/(VMAX-VMIN)*255);q=q<0?0:q>255?255:q;
+      d[k*4]=lut[q*3];d[k*4+1]=lut[q*3+1];d[k*4+2]=lut[q*3+2];d[k*4+3]=255;}
+    g.putImageData(im,0,0);mapCache.set(i,a);return c;
+  })();
+  imgCache.set(i,p);p.catch(()=>imgCache.delete(i));
+  while(imgCache.size>8){const k=[...imgCache.keys()].find(k=>k!==st.mi&&k!==st.mi2);if(k===undefined)break;imgCache.delete(k);mapCache.delete(k)}
+  return p;
+}
+
+/* ---------- view (degree space: x = lon+180, y = 80-lat) ---------- */
+function fit(){const s=Math.min(W/360,H/140);st.view={s,ox:(W-360*s)/2,oy:(H-140*s)/2}}
+const toX=lon=>st.view.ox+(lon+180)*st.view.s, toY=lat=>st.view.oy+(80-lat)*st.view.s;
+const toLon=x=>(x-st.view.ox)/st.view.s-180, toLat=y=>80-(y-st.view.oy)/st.view.s;
+function zoomAt(f,x,y){const v=st.view,ns=Math.min(Math.max(v.s*f,Math.min(W/360,H/140)),W/1.2);
+  const k=ns/v.s;v.ox=x-(x-v.ox)*k;v.oy=y-(y-v.oy)*k;v.s=ns;draw()}
+function flyTo(l0,a0,l1,a1){const pad=1.4,s=Math.min(W/((l1-l0)*pad),H/((a1-a0)*pad));
+  st.view.s=Math.min(Math.max(s,Math.min(W/360,H/140)),W/1.2);st.view.ox=W/2-((l0+l1)/2+180)*st.view.s;st.view.oy=H/2-(80-(a0+a1)/2)*st.view.s;draw()}
+function resize(){const r=cv.getBoundingClientRect();DPR=window.devicePixelRatio||1;
+  const first=!W;W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);if(first||!st.view)fit();draw()}
+
+function ringsPath(rings){const p=new Path2D();for(const ring of rings){for(let i=0;i<ring.length;i+=2){const x=ring[i]+180,y=80-ring[i+1];i?p.lineTo(x,y):p.moveTo(x,y)}p.closePath()}return p}
+
+let drawToken=0;
+async function draw(){
+  if(!IDX||!st.view)return;
+  const tok=++drawToken;
+  const a=await monthImage(st.mi),b=st.mode==='compare'?await monthImage(st.mi2):null;
+  if(tok!==drawToken)return;
+  const v=st.view,css=getComputedStyle(document.documentElement),SC=selColor();
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=css.getPropertyValue('--sea');ctx.fillRect(0,0,W,H);
+  const deg=()=>ctx.setTransform(DPR*v.s,0,0,DPR*v.s,DPR*v.ox,DPR*v.oy);
+  deg();ctx.fillStyle=css.getPropertyValue('--land');ctx.fill(landPath);ctx.imageSmoothingEnabled=false;
+  // grid cells: row 0 spans 79.95..79.85 N, col 0 spans 180.05W..179.95W  -> image origin at (x=-0.05, y=0.05)
+  const X0=G.lon_left+180,Y0=80-G.lat_top,dx=W*st.div;
+  const put=img=>ctx.drawImage(img,X0,Y0,G.cols*G.res,G.rows*G.res);
+  if(b){
+    ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.beginPath();ctx.rect(0,0,dx,H);ctx.clip();deg();put(a);ctx.restore();
+    ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.beginPath();ctx.rect(dx,0,W-dx,H);ctx.clip();deg();put(b);ctx.restore();
+  }else{deg();put(a)}
+  deg();ctx.lineWidth=0.8/v.s;ctx.strokeStyle=css.getPropertyValue('--mute');ctx.stroke(landPath);
+  if(st.sel&&st.sel.path){deg();ctx.lineWidth=2.5/v.s;ctx.strokeStyle=SC;ctx.stroke(st.sel.path)}
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(st.sel&&!st.sel.path){ctx.lineWidth=2.5;ctx.strokeStyle=SC;
+    if(st.sel.type==='px'){const x0=toX(st.sel.lon0),y0=toY(st.sel.lat1),w=G.res*v.s;
+      ctx.strokeRect(x0,y0,Math.max(w,2),Math.max(w,2));ctx.beginPath();ctx.arc(x0+w/2,y0+w/2,Math.max(10,w),0,7);ctx.stroke()}
+    else ctx.strokeRect(toX(st.sel.lon0),toY(st.sel.lat1),(st.sel.lon1-st.sel.lon0)*v.s,(st.sel.lat1-st.sel.lat0)*v.s)}
+  if(drag&&drag.rect){const r=drag.rect;ctx.setLineDash([6,4]);ctx.lineWidth=2;ctx.strokeStyle=SC;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.setLineDash([])}
+  if(b){ctx.fillStyle='#e4002b';ctx.fillRect(dx-1.5,0,3,H);
+    ctx.fillStyle=css.getPropertyValue('--bg');ctx.strokeStyle='#e4002b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(dx,H/2,16,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=css.getPropertyValue('--ink');ctx.font='600 13px Archivo,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↔',dx,H/2);
+    const lab=(s,x,al)=>{ctx.font='800 14px Archivo,sans-serif';ctx.textAlign=al;ctx.textBaseline='top';const w=ctx.measureText(s).width+12;
+      ctx.fillStyle=css.getPropertyValue('--ink');ctx.fillRect(al==='right'?x-w:x,H-30,w,22);ctx.fillStyle=css.getPropertyValue('--bg');ctx.fillText(s,al==='right'?x-6:x+6,H-26)};
+    lab(fmtM(st.mi),dx-22,'right');lab(fmtM(st.mi2),dx+22,'left')}
+}
+
+/* ---------- pointer ---------- */
+let drag=null;const pts=new Map();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);
+  if(pts.size===2){drag={pinch:dist()};return}
+  const nearDiv=st.mode==='compare'&&Math.abs(e.offsetX-W*st.div)<24;
+  drag={x:e.offsetX,y:e.offsetY,ox:st.view.ox,oy:st.view.oy,moved:false,div:nearDiv,region:st.mode==='region'&&!nearDiv}});
+function dist(){const [a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
+cv.addEventListener('pointermove',e=>{
+  if(pts.has(e.pointerId))pts.set(e.pointerId,[e.offsetX,e.offsetY]);hover(e);if(!drag)return;
+  if(drag.pinch&&pts.size===2){const d=dist(),[a,b]=[...pts.values()];zoomAt(d/drag.pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);drag.pinch=d;return}
+  const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;
+  if(drag.div){st.div=Math.min(.97,Math.max(.03,e.offsetX/W));draw();return}
+  if(drag.region){if(drag.moved){drag.rect={x:Math.min(drag.x,e.offsetX),y:Math.min(drag.y,e.offsetY),w:Math.abs(dx),h:Math.abs(dy)};draw()}return}
+  if(drag.moved){st.view.ox=drag.ox+dx;st.view.oy=drag.oy+dy;draw()}});
+const end=e=>{pts.delete(e.pointerId);if(!drag)return;const d=drag;drag=null;if(d.pinch)return;
+  if(d.region&&d.rect&&d.rect.w>6&&d.rect.h>6){const r=d.rect;selectArea(boxArea(toLon(r.x),toLat(r.y+r.h),toLon(r.x+r.w),toLat(r.y),'box'));return}
+  if(!d.moved&&!d.div&&e.type==='pointerup')selectPixel(toLon(e.offsetX),toLat(e.offsetY));draw()};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+cv.addEventListener('pointerleave',()=>{$('tip').style.display='none'});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*0.0015),e.offsetX,e.offsetY)},{passive:false});
+$('zin').onclick=()=>zoomAt(1.6,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.6,W/2,H/2);$('zreset').onclick=()=>{fit();draw()};
+
+function cellOf(lon,lat){const r=Math.floor((G.lat_top-lat)/G.res),c=Math.floor((lon-G.lon_left)/G.res);return(r>=0&&r<G.rows&&c>=0&&c<G.cols)?[r,c]:null}
+const latC=r=>G.lat_top-G.res*(r+.5),lonC=c=>G.lon_left+G.res*(c+.5);
+function hover(e){const tip=$('tip');if(!IDX||drag&&drag.moved){tip.style.display='none';return}
+  const lon=toLon(e.offsetX),lat=toLat(e.offsetY),rc=cellOf(lon,lat);if(!rc){tip.style.display='none';return}
+  const right=st.mode==='compare'&&e.offsetX>W*st.div,a=mapCache.get(right?st.mi2:st.mi),v=a?dec(a[rc[0]*G.cols+rc[1]]):NaN;
+  tip.textContent=`${fLat(latC(rc[0]))}, ${fLon(lonC(rc[1]))} · ${isNaN(v)?t('nodata'):v.toFixed(1)+' ppb'}`;
+  tip.style.display='block';const bw=tip.offsetWidth;tip.style.left=Math.min(e.offsetX+14,W-bw-4)+'px';tip.style.top=(e.offsetY+14)+'px'}
+
+/* ---------- areas: {kind, name|key, lon0,lat0,lon1,lat1, rings?} -> clip {r0,c0,r1,c1,mask} ---------- */
+function boxArea(l0,a0,l1,a1,kind,label){
+  l0=Math.max(-180.05,Math.min(l0,l1));l1=Math.min(179.95,Math.max(l0,l1));a0=Math.max(-60.05,Math.min(a0,a1));a1=Math.min(79.95,Math.max(a0,a1));
+  return{kind,label,lon0:l0,lat0:a0,lon1:l1,lat1:a1}}
+function countryArea(c){const b=c.b;return{kind:'country',c,lon0:b[0],lat0:b[1],lon1:b[2],lat1:b[3],rings:c.p}}
+function areaName(A){return A.kind==='country'?cname(A.c):A.kind==='preset'?pname(A.p):A.kind==='px'?t('cell'):t('box')}
+/* even-odd scanline: a cell is inside when its CENTER is inside the polygon */
+function rasterMask(rings,r0,c0,r1,c1){
+  const nr=r1-r0+1,nc=c1-c0+1,m=new Uint8Array(nr*nc);
+  for(let r=r0;r<=r1;r++){const y=latC(r),xs=[];
+    for(const ring of rings){const n=ring.length;
+      for(let i=0;i<n;i+=2){const x1=ring[i],y1=ring[i+1],j=(i+2)%n,x2=ring[j],y2=ring[j+1];
+        if((y1>y)!==(y2>y))xs.push(x1+(y-y1)*(x2-x1)/(y2-y1))}}
+    xs.sort((a,b)=>a-b);
+    for(let k=0;k+1<xs.length;k+=2){
+      const ca=Math.max(c0,Math.ceil((xs[k]-G.lon_left)/G.res-0.5)),cb=Math.min(c1,Math.floor((xs[k+1]-G.lon_left)/G.res-0.5));
+      for(let c=ca;c<=cb;c++)m[(r-r0)*nc+(c-c0)]=1}}
+  return m}
+function clipOf(A){
+  const L0=G.lon_left,L1=G.lon_left+G.cols*G.res,B0=G.lat_top-G.rows*G.res,B1=G.lat_top,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const lo0=cl(A.lon0,L0,L1),lo1=cl(A.lon1,L0,L1),la0=cl(A.lat0,B0,B1),la1=cl(A.lat1,B0,B1);if(lo1<=lo0||la1<=la0)return null;
+  const p=cellOf(lo0+1e-9,la1-1e-9),q=cellOf(lo1-1e-9,la0+1e-9);if(!p||!q)return null;
+  const C={r0:p[0],c0:p[1],r1:q[0],c1:q[1],mask:null};
+  if(A.rings){C.mask=rasterMask(A.rings,C.r0,C.c0,C.r1,C.c1);
+    // shrink bbox to the masked cells
+    const nc=C.c1-C.c0+1;let a=1e9,b=-1,c=1e9,d=-1;
+    for(let i=0;i<C.mask.length;i++)if(C.mask[i]){const r=i/nc|0,cc=i%nc;if(r<a)a=r;if(r>b)b=r;if(cc<c)c=cc;if(cc>d)d=cc}
+    if(b<0)return{...C,empty:true};
+    const m2=new Uint8Array((b-a+1)*(d-c+1));for(let r=a;r<=b;r++)for(let cc=c;cc<=d;cc++)m2[(r-a)*(d-c+1)+(cc-c)]=C.mask[r*nc+cc];
+    return{r0:C.r0+a,c0:C.c0+c,r1:C.r0+b,c1:C.c0+d,mask:m2}}
+  return C}
+const nCells=C=>C.mask?C.mask.reduce((s,v)=>s+v,0):(C.r1-C.r0+1)*(C.c1-C.c0+1);
+
+/* tiles -> callback per (row, col, month array view) */
+async function eachCell(C,fn){
+  const T=IDX.tile,n=IDX.months.length,nc=C.c1-C.c0+1,have=new Set(IDX.tiles.map(x=>x.join('_'))),jobs=[];
+  for(let tr=Math.floor(C.r0/T);tr<=Math.floor(C.r1/T);tr++)for(let tc=Math.floor(C.c0/T);tc<=Math.floor(C.c1/T);tc++){
+    if(!have.has(tr+'_'+tc))continue;
+    jobs.push(getBin(`data/ts/t_${tr}_${tc}.bin.gz`).then(a=>{
+      const ra=Math.max(C.r0,tr*T),rb=Math.min(C.r1,tr*T+T-1),ca=Math.max(C.c0,tc*T),cb=Math.min(C.c1,tc*T+T-1);
+      for(let r=ra;r<=rb;r++)for(let c=ca;c<=cb;c++){
+        if(C.mask&&!C.mask[(r-C.r0)*nc+(c-C.c0)])continue;
+        fn(r,c,a,(r-tr*T)*T+(c-tc*T),T*T,n)}}))}
+  await Promise.all(jobs)}
+async function series(C){
+  const n=IDX.months.length,sum=new Float64Array(n),wt=new Float64Array(n),cnt=new Int32Array(n);
+  await eachCell(C,(r,c,a,o,TT)=>{const w=Math.cos(latC(r)*Math.PI/180);for(let m=0;m<n;m++){const v=a[m*TT+o];if(v){sum[m]+=dec(v)*w;wt[m]+=w;cnt[m]++}}});
+  return Array.from(sum,(s,m)=>({m,v:wt[m]?s/wt[m]:NaN,n:cnt[m]}))}
+
+/* ---------- selection ---------- */
+async function selectPixel(lon,lat){const rc=cellOf(lon,lat);if(!rc)return;
+  const [r,c]=rc,lon0=G.lon_left+c*G.res,lat1=G.lat_top-r*G.res;
+  st.sel={type:'px',area:{kind:'px',lon0,lat0:lat1-G.res,lon1:lon0+G.res,lat1},lon0,lat0:lat1-G.res,lon1:lon0+G.res,lat1,clip:{r0:r,c0:c,r1:r,c1:c,mask:null}};
+  draw();await showSel()}
+async function selectArea(A,fly){
+  const C=clipOf(A);if(!C)return;
+  st.sel={type:A.kind,area:A,lon0:A.lon0,lat0:A.lat0,lon1:A.lon1,lat1:A.lat1,clip:C,path:A.rings?ringsPath(A.rings):null};
+  if(fly)flyTo(A.lon0,A.lat0,A.lon1,A.lat1);else draw();
+  await showSel()}
+const glob=()=>IDX.monthly.map((x,m)=>({m,v:x.mean,n:x.cells}));
+let cur=null,selTok=0;
+async function showSel(){
+  const s=st.sel,tok=++selTok;renderWhere();
+  if(!s){cur=glob();renderStats();chart();updDl();return}
+  if(s.clip.empty){cur=glob().map(x=>({...x,v:NaN}));renderStats();chart();updDl();return}
+  cur=null;renderStats();const r=await series(s.clip);if(tok!==selTok)return;cur=r;renderStats();chart();updDl()}
+function renderWhere(){const s=st.sel;
+  if(!s){$('st-title').textContent=t('glob');$('st-where').textContent=t('globWhere');return}
+  $('st-title').textContent=areaName(s.area);
+  $('st-where').textContent=s.type==='px'?`${t('cellAt')} ${fLat((s.lat0+s.lat1)/2)}, ${fLon((s.lon0+s.lon1)/2)}`
+    :s.type==='country'?t('countryWhere'):`${fLat(s.lat0)} – ${fLat(s.lat1)}, ${fLon(s.lon0)} – ${fLon(s.lon1)}`}
+
+function trend(d){const p=d.filter(x=>!isNaN(x.v));if(p.length<6)return NaN;
+  const mx=p.reduce((a,x)=>a+x.m,0)/p.length,my=p.reduce((a,x)=>a+x.v,0)/p.length;
+  let sxy=0,sxx=0;for(const x of p){sxy+=(x.m-mx)*(x.v-my);sxx+=(x.m-mx)**2}return sxy/sxx*12}
+function renderStats(){
+  if(!cur){$('stats').innerHTML=`<div><b>…</b><span>${t('loading')}</span></div>`;return}
+  const p=cur.filter(x=>!isNaN(x.v)),v=cur[st.mi].v,tr=trend(cur),mean=p.length?p.reduce((a,x)=>a+x.v,0)/p.length:NaN;
+  $('stats').innerHTML=[[isNaN(v)?t('nodata'):v.toFixed(1)+' ppb',fmtM(st.mi)],
+    [isNaN(tr)?'–':(tr>0?'+':'')+tr.toFixed(1)+' ppb/yr',t('trend')],
+    [isNaN(mean)?'–':mean.toFixed(1)+' ppb',t('mean')]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}
+function chart(){const svg=$('chart'),w=svg.clientWidth,h=svg.clientHeight;if(!w||!cur)return;
+  const g=glob(),all=[...g,...cur].filter(x=>!isNaN(x.v)).map(x=>x.v);if(!all.length){svg.innerHTML='';return}
+  let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max(4,(hi-lo)*.08);lo-=pad;hi+=pad;
+  const L=44,R=8,T=10,B=24,n=cur.length,X=m=>L+(w-L-R)*m/(n-1),Y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo));
+  const path=d=>{let s='',pen=false;for(const x of d){if(isNaN(x.v)){pen=false;continue}s+=(pen?'L':'M')+X(x.m).toFixed(1)+' '+Y(x.v).toFixed(1);pen=true}return s};
+  const ticks=[],step=(hi-lo)>60?20:(hi-lo)>25?10:5;for(let q=Math.ceil(lo/step)*step;q<=hi;q+=step)ticks.push(q);
+  const css=getComputedStyle(document.documentElement),mute=css.getPropertyValue('--mute'),line=css.getPropertyValue('--line'),col=st.sel?selColor():'currentColor';
+  svg.innerHTML=ticks.map(q=>`<line x1="${L}" x2="${w-R}" y1="${Y(q)}" y2="${Y(q)}" stroke="${line}"/><text x="${L-6}" y="${Y(q)+4}" font-size="12" text-anchor="end" fill="${mute}">${q}</text>`).join('')+
+    [0,12,24,36].map(m=>`<text x="${X(m)}" y="${h-6}" font-size="12" fill="${mute}">${IDX.months[m].slice(0,4)}</text>`).join('')+
+    `<rect x="${X(st.mi)-3}" y="${T}" width="6" height="${h-T-B}" fill="#e4002b" opacity=".12"/>`+
+    (st.sel?`<path d="${path(g)}" fill="none" stroke="${mute}" stroke-width="1.5"/>`:'')+
+    `<path d="${path(cur)}" fill="none" stroke="${col}" stroke-width="2.5"/>`+
+    cur.filter(x=>!isNaN(x.v)).map(x=>`<circle cx="${X(x.m)}" cy="${Y(x.v)}" r="${x.m===st.mi?5:2.2}" fill="${col}"/>`).join('')}
+new ResizeObserver(()=>{chart();covChart()}).observe($('chart'));
+
+function meanCsv(d,name){return `# Fused XCH4 monthly mean, area-weighted, ${name}. Keya et al. (2026), doi:10.5194/amt-19-4313-2026; data doi:10.5281/zenodo.20304047; CC BY 4.0\nmonth,xch4_ppb,cells\n`+
+  d.map(x=>`${IDX.months[x.m].slice(0,4)}-${IDX.months[x.m].slice(4)},${isNaN(x.v)?'':x.v.toFixed(2)},${x.n}`).join('\n')+'\n'}
+async function copy(s){try{await navigator.clipboard.writeText(s);$('copied').textContent=t('copied')}catch(e){$('copied').textContent=t('copyBlocked')}setTimeout(()=>$('copied').textContent='',2500)}
+const CITES={
+ paper:{text:'Keya, J. N., Kim, Y., Choi, H., and Im, J.: Enhanced methane monitoring: a globally harmonized daily 0.1° XCH4 through machine learning-based fusion of GOSAT, GOSAT-2, and TROPOMI, Atmos. Meas. Tech., 19, 4313–4334, https://doi.org/10.5194/amt-19-4313-2026, 2026.',
+  bib:`@article{keya2026enhanced,
+  title   = {Enhanced methane monitoring: a globally harmonized daily 0.1\\textdegree{} {XCH$_4$} through machine learning-based fusion of {GOSAT}, {GOSAT-2}, and {TROPOMI}},
+  author  = {Keya, Jebun Naher and Kim, Yejin and Choi, Hyunyoung and Im, Jungho},
+  journal = {Atmospheric Measurement Techniques},
+  volume  = {19},
+  number  = {12},
+  pages   = {4313--4334},
+  year    = {2026},
+  doi     = {10.5194/amt-19-4313-2026}
+}`},
+ data:{text:'Keya, J. N., Kim, Y., Choi, H., and Im, J.: A global harmonized daily 0.1° XCH4 from GOSAT, GOSAT-2, and TROPOMI using machine learning-based bias correction and data fusion (v2), Zenodo [data set], https://doi.org/10.5281/zenodo.20304047, 2026.',
+  bib:`@misc{keya2026dataset,
+  title     = {A global harmonized daily 0.1\\textdegree{} {XCH$_4$} from {GOSAT}, {GOSAT-2}, and {TROPOMI} using machine learning-based bias correction and data fusion},
+  author    = {Keya, Jebun Naher and Kim, Yejin and Choi, Hyunyoung and Im, Jungho},
+  publisher = {Zenodo},
+  version   = {v2},
+  year      = {2026},
+  doi       = {10.5281/zenodo.20304047},
+  note      = {Data set}
+}`}};
+document.querySelectorAll('[data-cite]').forEach(b=>b.onclick=async()=>{const msg=b.parentNode.querySelector('.note');
+  try{await navigator.clipboard.writeText(CITES[b.dataset.cite][b.dataset.kind]);msg.textContent=t('copied')}catch(e){msg.textContent=t('copyBlocked')}
+  setTimeout(()=>msg.textContent='',2500)});
+$('copycsv').onclick=()=>{if(cur)copy(meanCsv(cur,st.sel?areaName(st.sel.area):t('glob')))};
+$('seldl').onclick=()=>{if(st.sel){document.querySelector('input[name=atype][value=sel]').checked=true;areaTypeChanged()}$('download').scrollIntoView({behavior:'smooth'})};
+
+/* ---------- coverage ---------- */
+function covChart(){const svg=$('cov'),w=svg.clientWidth,h=svg.clientHeight;if(!w||!IDX)return;
+  const d=IDX.daily,n=d.length,L=36,R=8,T=10,B=24,hi=25,X=i=>L+(w-L-R)*i/(n-1),Y=v=>T+(h-T-B)*(1-v/hi);
+  const css=getComputedStyle(document.documentElement),mute=css.getPropertyValue('--mute'),line=css.getPropertyValue('--line');
+  const k=IDX.months[st.mi],a=d.findIndex(x=>x.d.startsWith(k)),b=n-1-[...d].reverse().findIndex(x=>x.d.startsWith(k));
+  svg.innerHTML=[0,5,10,15,20,25].map(q=>`<line x1="${L}" x2="${w-R}" y1="${Y(q)}" y2="${Y(q)}" stroke="${line}"/><text x="${L-6}" y="${Y(q)+4}" font-size="12" text-anchor="end" fill="${mute}">${q}%</text>`).join('')+
+    `<rect x="${X(a)}" y="${T}" width="${Math.max(2,X(b)-X(a))}" height="${h-T-B}" fill="#e4002b" opacity=".18"/>`+
+    `<path d="${d.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x.cov).toFixed(1)).join('')}" fill="none" stroke="currentColor" stroke-width="1"/>`+
+    ['2020','2021','2022','2023'].map(y=>{const i=d.findIndex(x=>x.d.startsWith(y));return`<text x="${X(i)}" y="${h-6}" font-size="12" fill="${mute}">${y}</text>`}).join('')}
+new ResizeObserver(covChart).observe($('cov'));
+
+/*WRITERS-START*/
+/* NetCDF-3 classic (CDF-1), big-endian. vars: time(double), lat(float), lon(float), xch4(float, time x lat x lon) */
+function writeNetCDF(o){
+  const enc=new TextEncoder(),parts=[];let len=0;
+  const pad4=n=>(4-n%4)%4;
+  const i32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setInt32(0,v,false);parts.push(b);len+=4};
+  const raw=b=>{parts.push(b);len+=b.length;const p=pad4(b.length);if(p){parts.push(new Uint8Array(p));len+=p}};
+  const name=s=>{const b=enc.encode(s);i32(b.length);raw(b)};
+  const attr=(k,v)=>{name(k);
+    if(typeof v==='string'){const b=enc.encode(v);i32(2);i32(b.length);raw(b)}
+    else if(v.f!==undefined){i32(5);i32(1);const b=new Uint8Array(4);new DataView(b.buffer).setFloat32(0,v.f,false);raw(b)}
+    else{i32(6);i32(1);const b=new Uint8Array(8);new DataView(b.buffer).setFloat64(0,v.d,false);raw(b)}};
+  const attrs=a=>{const k=Object.keys(a);if(!k.length){i32(0);i32(0);return}i32(12);i32(k.length);for(const x of k)attr(x,a[x])};
+  const nt=o.time.length,ny=o.lat.length,nx=o.lon.length;
+  const V=[{n:'time',d:[0],t:6,sz:8*nt,a:o.timeAttrs},{n:'lat',d:[1],t:5,sz:4*ny,a:o.latAttrs},{n:'lon',d:[2],t:5,sz:4*nx,a:o.lonAttrs},{n:o.varName,d:[0,1,2],t:5,sz:4*nt*ny*nx,a:o.varAttrs}];
+  const header=begins=>{parts.length=0;len=0;
+    raw(new Uint8Array([67,68,70,1]));i32(0);
+    i32(10);i32(3);name('time');i32(nt);name('lat');i32(ny);name('lon');i32(nx);
+    attrs(o.globalAttrs);
+    i32(11);i32(V.length);
+    V.forEach((v,k)=>{name(v.n);i32(v.d.length);v.d.forEach(i32);attrs(v.a);i32(v.t);i32(v.sz+pad4(v.sz));i32(begins[k])});
+    return len};
+  let off=header([0,0,0,0]);const begins=[];for(const v of V){begins.push(off);off+=v.sz+pad4(v.sz)}
+  if(off>2147483647)throw new Error('file too large');
+  header(begins);
+  const out=new Uint8Array(off);let p=0;for(const b of parts){out.set(b,p);p+=b.length}
+  const dv=new DataView(out.buffer);
+  let q=begins[0];for(const x of o.time){dv.setFloat64(q,x,false);q+=8}
+  q=begins[1];for(const x of o.lat){dv.setFloat32(q,x,false);q+=4}
+  q=begins[2];for(const x of o.lon){dv.setFloat32(q,x,false);q+=4}
+  q=begins[3];const d=o.data;for(let i=0;i<d.length;i++){dv.setFloat32(q,d[i],false);q+=4}
+  return out}
+
+/* GeoTIFF, little-endian, float32, one band per month (planar), EPSG:4326, pixel-is-area */
+function writeGeoTIFF(o){
+  const {width:w,height:h,bands:nb,data,left,top,res,nodata,descriptions}=o;
+  const tags=[];const ext=[];let extLen=0;
+  const addExt=b=>{const off=extLen;ext.push(b);extLen+=b.length+(b.length%2);if(b.length%2)ext.push(new Uint8Array(1));return off};
+  const SHORT=3,LONG=4,DOUBLE=12,ASCII=2;
+  const tag=(id,type,vals)=>tags.push({id,type,vals});
+  const meta='<GDALMetadata>'+descriptions.map((s,i)=>`<Item name="DESCRIPTION" sample="${i}" role="description">${s}</Item>`).join('')+'</GDALMetadata>';
+  const bandBytes=w*h*4;
+  tag(256,LONG,[w]);tag(257,LONG,[h]);tag(258,SHORT,Array(nb).fill(32));tag(259,SHORT,[1]);tag(262,SHORT,[1]);
+  tag(273,LONG,Array(nb).fill(0));tag(277,SHORT,[nb]);tag(278,LONG,[h]);tag(279,LONG,Array(nb).fill(bandBytes));tag(284,SHORT,[2]);
+  if(nb>1)tag(338,SHORT,Array(nb-1).fill(0));
+  tag(339,SHORT,Array(nb).fill(3));
+  tag(33550,DOUBLE,[res,res,0]);tag(33922,DOUBLE,[0,0,0,left,top,0]);
+  tag(34735,SHORT,[1,1,0,3, 1024,0,1,2, 1025,0,1,1, 2048,0,1,4326]);
+  tag(42112,ASCII,meta);tag(42113,ASCII,String(nodata));
+  tags.sort((a,b)=>a.id-b.id);
+  const size=t=>t===SHORT?2:t===LONG?4:t===DOUBLE?8:1;
+  const ifdOff=8,ifdLen=2+tags.length*12+4,extOff=ifdOff+ifdLen;
+  // first pass: lay out external values
+  const enc=new TextEncoder();
+  for(const t of tags){
+    const bytes=t.type===ASCII?enc.encode(t.vals+'\0'):null;const cnt=bytes?bytes.length:t.vals.length;t.cnt=cnt;
+    const nbytes=cnt*size(t.type);
+    if(nbytes>4){const b=new Uint8Array(nbytes);const dv=new DataView(b.buffer);
+      if(bytes)b.set(bytes);else t.vals.forEach((v,i)=>t.type===SHORT?dv.setUint16(i*2,v,true):t.type===LONG?dv.setUint32(i*4,v,true):dv.setFloat64(i*8,v,true));
+      t.ext=addExt(b);t.bytes=b}else t.inline=bytes||t.vals}
+  let dataOff=extOff+extLen;dataOff+=(4-dataOff%4)%4;
+  const strip=tags.find(x=>x.id===273);for(let i=0;i<nb;i++)strip.vals[i]=dataOff+i*bandBytes;
+  if(strip.bytes){const dv=new DataView(strip.bytes.buffer);strip.vals.forEach((v,i)=>dv.setUint32(i*4,v,true))}
+  const total=dataOff+nb*bandBytes;if(total>4294967295)throw new Error('file too large');
+  const out=new Uint8Array(total),dv=new DataView(out.buffer);
+  out.set([0x49,0x49,42,0]);dv.setUint32(4,ifdOff,true);
+  dv.setUint16(ifdOff,tags.length,true);
+  tags.forEach((t,k)=>{const p=ifdOff+2+k*12;dv.setUint16(p,t.id,true);dv.setUint16(p+2,t.type,true);dv.setUint32(p+4,t.cnt,true);
+    if(t.ext!==undefined)dv.setUint32(p+8,extOff+t.ext,true);
+    else if(t.type===ASCII)out.set(t.inline,p+8);
+    else t.inline.forEach((v,i)=>t.type===SHORT?dv.setUint16(p+8+i*2,v,true):dv.setUint32(p+8+i*4,v,true))});
+  dv.setUint32(ifdOff+2+tags.length*12,0,true);
+  let p=extOff;for(const b of ext){out.set(b,p);p+=b.length}
+  p=dataOff;for(let i=0;i<data.length;i++){dv.setFloat32(p,data[i],true);p+=4}
+  return out}
+/*WRITERS-END*/
+
+/* ---------- download ---------- */
+const MAXVAL=30e6,MAXROWS=2e6;
+function curArea(){
+  const ty=document.querySelector('input[name=atype]:checked').value;
+  if(ty==='country'){const c=findCountry($('dlcountry').value);return c?countryArea(c):null}
+  if(ty==='region'){const p=PRESETS[+$('dlregion').value];return p?{...boxArea(p[1],p[2],p[3],p[4],'preset'),p}:null}
+  if(ty==='sel')return st.sel?st.sel.area:null;
+  const S=+$('bS').value,N=+$('bN').value,Wv=+$('bW').value,E=+$('bE').value;
+  if([S,N,Wv,E].some(isNaN)||N<=S||E<=Wv)return null;return boxArea(Wv,S,E,N,'box')}
+function areaTypeChanged(){const ty=document.querySelector('input[name=atype]:checked').value;
+  for(const k of['country','region','sel','box'])$('a-'+k).hidden=k!==ty;
+  if(ty==='country')ensureCountries();updDl()}
+function selInfo(){$('selinfo').textContent=st.sel?`${areaName(st.sel.area)} · ${$('st-where').textContent}`:t('selNone')}
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(b>1e8?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+let dlClip=null;
+function updDl(){
+  selInfo();$('dlmsg').textContent='';
+  const A=curArea(),m0=+$('m0').value,m1=+$('m1').value,nm=Math.max(0,m1-m0+1),fmt=document.querySelector('input[name=fmt]:checked').value;
+  dlClip=null;if(!A||!IDX){$('dlsum').textContent=t('errArea');return}
+  const C=A===(st.sel&&st.sel.area)?st.sel.clip:clipOf(A);
+  if(!C){$('dlsum').textContent=t('errArea');return}
+  if(C.empty){$('dlsum').textContent=A.kind==='country'?t('errTiny'):t('errEmpty');return}
+  dlClip={A,C,m0,m1,nm,fmt};
+  const cells=nCells(C),ny=C.r1-C.r0+1,nx=C.c1-C.c0+1,name=areaName(A),num=I18N[LANG].num;
+  if(fmt==='mean'){$('dlsum').textContent=t('sumMean',{area:name,cells:num(cells),months:nm});return}
+  const bytes=fmt==='csv'?cells*nm*30:ny*nx*nm*4+2000;
+  $('dlsum').textContent=t('sum',{area:name,cells:num(cells),months:nm,size:(fmt==='csv'?'≤ ':'')+fmtSize(bytes)});
+  if((fmt!=='csv'&&ny*nx*nm>MAXVAL)||(fmt==='csv'&&cells*nm>MAXROWS))$('dlmsg').textContent=t('errBig')}
+async function save(bytes,fname,type){
+  const url=URL.createObjectURL(new Blob([bytes],{type}));const a=document.createElement('a');a.href=url;a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+const slug=s=>s.normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'area';
+async function doDownload(){
+  updDl();if(!dlClip||$('dlmsg').textContent)return;
+  const {A,C,m0,m1,nm,fmt}=dlClip,btn=$('dlgo');btn.disabled=true;$('dlmsg').textContent=t('preparing');
+  try{
+    const nameEn=A.kind==='country'?A.c.n:A.kind==='preset'?A.p[0].en:A.kind==='px'?'cell':'box';
+    const span=`${IDX.months[m0]}-${IDX.months[m1]}`,base=`fused_xch4_${slug(nameEn)}_${span}`;
+    if(fmt==='mean'){const d=(A===(st.sel&&st.sel.area)&&cur)?cur:await series(C);
+      const f=base+'_mean.csv';await save(meanCsv(d.slice(m0,m1+1),nameEn),f,'text/csv');$('dlmsg').textContent=t('done',{file:f});return}
+    const ny=C.r1-C.r0+1,nx=C.c1-C.c0+1,FILL=-9999,cube=new Float32Array(nm*ny*nx).fill(fmt==='csv'?NaN:FILL);
+    await eachCell(C,(r,c,a,o,TT)=>{const k=(r-C.r0)*nx+(c-C.c0);for(let m=m0;m<=m1;m++){const v=a[m*TT+o];if(v)cube[(m-m0)*ny*nx+k]=dec(v)}});
+    const lat=Float32Array.from({length:ny},(_,i)=>Math.round(latC(C.r0+i)*10)/10),lon=Float32Array.from({length:nx},(_,j)=>Math.round(lonC(C.c0+j)*10)/10);
+    const f1=x=>x.toFixed(1),label=`${nameEn}; lat ${f1(lat[ny-1])} to ${f1(lat[0])}, lon ${f1(lon[0])} to ${f1(lon[nx-1])} (cell centers)`;
+    if(fmt==='csv'){
+      const rows=[`# Fused XCH4 monthly mean (ppb), ${label}. Keya et al. (2026), doi:10.5194/amt-19-4313-2026; data doi:10.5281/zenodo.20304047; CC BY 4.0`,'lat,lon,month,xch4_ppb'];
+      for(let m=0;m<nm;m++){const k=IDX.months[m0+m],mm=k.slice(0,4)+'-'+k.slice(4);
+        for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=cube[m*ny*nx+i*nx+j];if(!isNaN(v))rows.push(`${lat[i].toFixed(1)},${lon[j].toFixed(1)},${mm},${v.toFixed(2)}`)}}
+      const f=base+'.csv';await save(rows.join('\n')+'\n',f,'text/csv');$('dlmsg').textContent=t('done',{file:f});return}
+    if(fmt==='nc'){
+      const t0=Date.UTC(2020,0,1),time=Array.from({length:nm},(_,m)=>{const [y,mo]=ym(m0+m);return(Date.UTC(y,mo-1,15)-t0)/864e5});
+      const bytes=writeNetCDF({varName:'xch4',time,lat,lon,data:cube,
+        timeAttrs:{standard_name:'time',units:'days since 2020-01-01 00:00:00',calendar:'standard',comment:'Middle of the month; values are monthly means'},
+        latAttrs:{standard_name:'latitude',units:'degrees_north',comment:'Cell centers, same coordinates as the Zenodo files'},
+        lonAttrs:{standard_name:'longitude',units:'degrees_east',comment:'Cell centers, same coordinates as the Zenodo files'},
+        varAttrs:{long_name:'Fused column-averaged dry-air mole fraction of methane, monthly mean',units:'ppb',_FillValue:{f:FILL}},
+        globalAttrs:{Conventions:'CF-1.8',title:'Fused XCH4, monthly mean, 0.1 degree, clipped',area:label,
+          source:'Monthly means of the daily Fused XCH4 dataset, doi:10.5281/zenodo.20304047',
+          references:'Keya, J. N., Kim, Y., Choi, H., and Im, J.: Enhanced methane monitoring: a globally harmonized daily 0.1 degree XCH4 through machine learning-based fusion of GOSAT, GOSAT-2, and TROPOMI, Atmos. Meas. Tech., 19, 4313-4334, https://doi.org/10.5194/amt-19-4313-2026, 2026.',
+          license:'CC BY 4.0',history:'Created '+new Date().toISOString().slice(0,10)+' with the Fused XCH4 explorer'}});
+      const f=base+'.nc';await save(bytes,f,'application/x-netcdf');$('dlmsg').textContent=t('done',{file:f});return}
+    const bytes=writeGeoTIFF({width:nx,height:ny,bands:nm,data:cube,left:C.c0*G.res+G.lon_left,top:G.lat_top-C.r0*G.res,res:G.res,nodata:FILL,
+      descriptions:Array.from({length:nm},(_,m)=>{const k=IDX.months[m0+m];return k.slice(0,4)+'-'+k.slice(4)})});
+    const f=base+'.tif';await save(bytes,f,'image/tiff');$('dlmsg').textContent=t('done',{file:f});
+  }catch(e){$('dlmsg').textContent=t('fail',{e:e.message})}finally{btn.disabled=false}}
+$('dlgo').onclick=doDownload;
+document.querySelectorAll('input[name=atype]').forEach(x=>x.addEventListener('change',areaTypeChanged));
+document.querySelectorAll('input[name=fmt]').forEach(x=>x.addEventListener('change',updDl));
+for(const id of['m0','m1','dlregion','bS','bN','bW','bE'])$(id).addEventListener('input',updDl);
+$('dlcountry').addEventListener('input',updDl);
+
+/* ---------- countries & search ---------- */
+let countriesP=null;
+function ensureCountries(){if(!countriesP)countriesP=fetch('data/countries.json').then(r=>r.json()).then(d=>{COUNTRIES=d;fillLists();updDl()}).catch(()=>{countriesP=null});return countriesP}
+const norm=s=>(s||'').trim().toLowerCase();
+function findCountry(s){if(!COUNTRIES)return null;const q=norm(s);if(!q)return null;
+  return COUNTRIES.find(c=>norm(cname(c))===q||norm(c.n)===q||norm(c.zh)===q||norm(c.ko)===q)||null}
+function fillLists(){
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  const cs=COUNTRIES?[...COUNTRIES].sort((a,b)=>cname(a).localeCompare(cname(b),LANG)):[];
+  $('countrylist').innerHTML=cs.map(c=>`<option value="${esc(cname(c))}">`).join('');
+  $('findlist').innerHTML=PRESETS.map(p=>`<option value="${esc(pname(p))}">`).join('')+cs.map(c=>`<option value="${esc(cname(c))}">`).join('');
+  $('dlregion').innerHTML=PRESETS.map((p,i)=>`<option value="${i}">${esc(pname(p))}</option>`).join('')}
+$('find').addEventListener('focus',ensureCountries);
+$('find').addEventListener('change',async e=>{const q=norm(e.target.value);if(!q)return;
+  const p=PRESETS.find(p=>Object.values(p[0]).some(n=>norm(n)===q));
+  if(p){await selectArea({...boxArea(p[1],p[2],p[3],p[4],'preset'),p},true);e.target.value='';return}
+  await ensureCountries();const c=findCountry(e.target.value);if(c){await selectArea(countryArea(c),true);e.target.value='';
+    document.querySelector('input[name=atype][value=country]').checked=true;$('dlcountry').value=cname(c);areaTypeChanged()}});
+
+/* ---------- controls ---------- */
+function setMonth(i){st.mi=i;$('month').value=i;$('mlabel').textContent=fmtM(i);draw();renderStats();chart();covChart();monthImage((i+1)%IDX.months.length)}
+$('month').addEventListener('input',e=>setMonth(+e.target.value));
+let timer=null;
+const playLabel=()=>{$('play').textContent=st.playing?t('pause'):t('play')};
+$('play').onclick=()=>{st.playing=!st.playing;$('play').setAttribute('aria-pressed',st.playing);playLabel();
+  clearInterval(timer);if(st.playing)timer=setInterval(()=>setMonth((st.mi+1)%IDX.months.length),700)};
+function setMode(m){st.mode=m;for(const k of['explore','region','compare'])$('m-'+k).setAttribute('aria-pressed',k===m);
+  $('month2').hidden=m!=='compare';$('hint').textContent=t({explore:'hExplore',region:'hRegion',compare:'hCompare'}[m]);draw()}
+for(const k of['explore','region','compare'])$('m-'+k).onclick=()=>setMode(k);
+$('month2').addEventListener('change',e=>{st.mi2=+e.target.value;draw()});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
+  if(e.key==='ArrowRight')setMonth(Math.min(IDX.months.length-1,st.mi+1));if(e.key==='ArrowLeft')setMonth(Math.max(0,st.mi-1))});
+$('go-explore').onclick=()=>{setMode('explore');$('explore').scrollIntoView({behavior:'smooth'})};
+$('go-place').onclick=()=>{$('explore').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('find').focus({preventScroll:true}),400)};
+$('go-dl').onclick=()=>{$('download').scrollIntoView({behavior:'smooth'});ensureCountries()};
+const redraw=()=>{draw();chart();covChart()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+new ResizeObserver(resize).observe(cv);
+$('theme').addEventListener('change',e=>setTheme(e.target.value));
+
+function monthOptions(){const o=IDX.months.map((m,i)=>`<option value="${i}">${fmtM(i)}</option>`).join('');
+  for(const id of['month2','m0','m1']){const v=$(id).value;$(id).innerHTML=o;if(v!=='')$(id).value=v}}
+function figs(){const ms=IDX.monthly,a=ms[0],b=ms[36],last=ms[ms.length-1],cov=IDX.daily.reduce((s,x)=>s+x.cov,0)/IDX.daily.length;
+  $('figs').innerHTML=[[`+${(b.mean-a.mean).toFixed(1)} ppb`,t('f1'),'up'],[`${last.mean.toFixed(0)} ppb`,t('f2'),''],[`${cov.toFixed(1)}%`,t('f3'),'']]
+    .map(([v,s,c])=>`<div class="fig"><b class="${c}">${v}</b><span>${s}</span></div>`).join('')}
+function applyLang(){
+  document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;$('lang').value=LANG;
+  document.querySelectorAll('[data-i]').forEach(el=>{const s=t(el.dataset.i);if(typeof s==='string')el.textContent=s});
+  document.querySelectorAll('[data-ip]').forEach(el=>{el.placeholder=t(el.dataset.ip);el.setAttribute('aria-label',t(el.dataset.ip))});
+  playLabel();setMode(st.mode);
+  if(IDX){figs();monthOptions();$('mlabel').textContent=fmtM(st.mi);renderWhere();renderStats();fillLists();updDl();draw()}}
+$('lang').addEventListener('change',e=>{
+  const old=findCountry($('dlcountry').value);LANG=e.target.value;store.set('xch4-lang',LANG);applyLang();if(old)$('dlcountry').value=cname(old)});
+
+/* ---------- boot ---------- */
+async function boot(){
+  setTheme(store.get('xch4-theme')||'auto');applyLang();
+  try{
+    const [idx,coast]=await Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/coast.json').then(r=>r.json())]);
+    IDX=idx;G=idx.grid;landPath=ringsPath(coast);
+    $('month').max=idx.months.length-1;
+    monthOptions();$('month2').value=st.mi2;$('m0').value=0;$('m1').value=idx.months.length-1;
+    fillLists();figs();
+    await monthImage(st.mi);$('loading').remove();
+    setMonth(st.mi);await showSel();areaTypeChanged();
+    setTimeout(ensureCountries,1500);
+  }catch(err){$('loading').textContent=t('loadFail')+err.message}
+}
+boot();
+}
+</script>
+</body>
+</html>
