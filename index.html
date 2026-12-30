@@ -12,6 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 :lang(zh) body,:lang(ko) body{font-family:Archivo,"Noto Sans SC","Noto Sans KR","Microsoft YaHei","Malgun Gothic",system-ui,sans-serif}
+:lang(ja) body{font-family:Archivo,"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif}
 pre,.scroll{overflow-x:auto}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 a{color:inherit}
@@ -24,6 +25,9 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hero{border-top:8px solid var(--ink);padding:14px 0 4px}
 .top{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .top select{min-height:36px;font-size:14px;padding:0 10px;border-color:var(--line)}
+.contact{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font-size:14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600}
+.contact svg{width:16px;height:16px}
+.contact:hover,.contact:focus-visible{background:var(--ink);color:var(--bg)}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:6px 0 0;font-weight:800;font-stretch:112%}
 .ptitle{margin:10px 0 0;font-size:19px;font-weight:600;line-height:1.35;max-width:62ch}
 .cite{margin:8px 0 0;font-size:14px;color:var(--mute);max-width:80ch}
@@ -120,8 +124,9 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:16px 0 40px;font
 <div class="hero">
   <div class="wrap">
     <div class="top">
-      <select id="lang" aria-label="Language"><option value="en">English</option><option value="zh">中文</option><option value="ko">한국어</option></select>
+      <select id="lang" aria-label="Language"><option value="en">English</option><option value="zh">中文</option><option value="ko">한국어</option><option value="de">Deutsch</option><option value="ja">日本語</option></select>
       <select id="theme" aria-label="Theme"><option value="auto" data-i="thAuto">Auto</option><option value="light" data-i="thLight">Light</option><option value="dark" data-i="thDark">Dark</option></select>
+      <a class="contact" href="mailto:jnkeya@unist.ac.kr" title="jnkeya@unist.ac.kr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span data-i="contact">Contact</span></a>
     </div>
     <h1 data-i="title">Fused XCH₄ explorer</h1>
     <p class="ptitle">Enhanced methane monitoring: a globally harmonized daily 0.1° XCH₄ through machine learning-based fusion of GOSAT, GOSAT-2, and TROPOMI</p>
@@ -177,7 +182,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:16px 0 40px;font
       <button id="seldl" class="btn-dl" data-i="dlThis">Download this area</button>
       <span class="note" id="copied" aria-live="polite"></span>
     </div>
-    <p class="note" data-i="chartNote">Purple: your selection. Grey: global land average. Trend: average change per year, 2020–2023.</p>
+    <p class="note" data-i="chartNote">Red: your selection. Grey: global land average. Trend: average change per year, 2020–2023.</p>
   </aside>
 </div>
 </div>
@@ -262,19 +267,19 @@ const $=id=>document.getElementById(id);
 const VMIN=1775,VMAX=1975,SEL_LIGHT='#e4002b',SEL_DARK='#e4002b';
 const STOPS=['#313695','#4575b4','#74add1','#abd9e9','#e0f3f8','#ffffbf','#fee090','#fdae61','#f46d43','#d73027','#a50026'];
 const PRESETS=[
-  [{en:'Permian Basin, USA',zh:'二叠纪盆地（美国）',ko:'퍼미안 분지 (미국)'},-104.5,30.5,-100.5,33.5],
-  [{en:'Turkmenistan',zh:'土库曼斯坦',ko:'투르크메니스탄'},52,36,62,42.5],
-  [{en:'Indo-Gangetic Plain',zh:'印度河-恒河平原',ko:'인도-갠지스 평원'},74,23,90,31],
-  [{en:'Sudd wetlands, South Sudan',zh:'苏德沼泽（南苏丹）',ko:'수드 습지 (남수단)'},29,6,33,10],
-  [{en:'Central Amazon',zh:'亚马孙中部',ko:'아마존 중부'},-70,-12,-50,0],
-  [{en:'West Siberian Lowland',zh:'西西伯利亚低地',ko:'서시베리아 저지'},65,55,85,65],
-  [{en:'Eastern China',zh:'中国东部',ko:'중국 동부'},110,28,122,40],
-  [{en:'Congo Basin',zh:'刚果盆地',ko:'콩고 분지'},15,-5,28,5]
+  [{en:'Permian Basin, USA',zh:'二叠纪盆地（美国）',ko:'퍼미안 분지 (미국)',de:'Permian-Becken (USA)',ja:'パーミアン盆地（米国）'},-104.5,30.5,-100.5,33.5],
+  [{en:'Turkmenistan',zh:'土库曼斯坦',ko:'투르크메니스탄',de:'Turkmenistan',ja:'トルクメニスタン'},52,36,62,42.5],
+  [{en:'Indo-Gangetic Plain',zh:'印度河-恒河平原',ko:'인도-갠지스 평원',de:'Indus-Ganges-Ebene',ja:'インダス・ガンジス平原'},74,23,90,31],
+  [{en:'Sudd wetlands, South Sudan',zh:'苏德沼泽（南苏丹）',ko:'수드 습지 (남수단)',de:'Sudd-Sumpfgebiet (Südsudan)',ja:'スッド湿地（南スーダン）'},29,6,33,10],
+  [{en:'Central Amazon',zh:'亚马孙中部',ko:'아마존 중부',de:'Zentralamazonien',ja:'アマゾン中部'},-70,-12,-50,0],
+  [{en:'West Siberian Lowland',zh:'西西伯利亚低地',ko:'서시베리아 저지',de:'Westsibirisches Tiefland',ja:'西シベリア低地'},65,55,85,65],
+  [{en:'Eastern China',zh:'中国东部',ko:'중국 동부',de:'Ostchina',ja:'中国東部'},110,28,122,40],
+  [{en:'Congo Basin',zh:'刚果盆地',ko:'콩고 분지',de:'Kongobecken',ja:'コンゴ盆地'},15,-5,28,5]
 ];
 
 /* ---------- i18n ---------- */
 const I18N={
-en:{citeTitle:'How to cite',citeSub:'If you use these data, please cite both the paper and the dataset.',citePaper:'Paper',citeData:'Dataset',copyText:'Copy citation',copyBib:'Copy BibTeX',title:'Fused XCH₄ explorer',data:'Data',thAuto:'Theme: auto',thLight:'Theme: light',thDark:'Theme: dark',
+en:{contact:'Contact',citeTitle:'How to cite',citeSub:'If you use these data, please cite both the paper and the dataset.',citePaper:'Paper',citeData:'Dataset',copyText:'Copy citation',copyBib:'Copy BibTeX',title:'Fused XCH₄ explorer',data:'Data',thAuto:'Theme: auto',thLight:'Theme: light',thDark:'Theme: dark',
   f1:'global land average, Jan 2020 → Jan 2023',f2:'global land average, Dec 2023',f3:'average daily land coverage',
   c1t:'Explore the maps',c1d:'Play 48 monthly maps, zoom in anywhere, and swipe to compare two months.',
   c2t:'Pick a place',c2d:'Click a cell, draw a box, or choose a country or region to see its time series and trend.',
@@ -285,7 +290,7 @@ en:{citeTitle:'How to cite',citeSub:'If you use these data, please cite both the
   cell:'Selected cell',cellAt:'0.1° cell at',box:'Your box',countryWhere:'Land cells inside the border',
   trend:'trend 2020–2023',mean:'mean 2020–2023',nodata:'no data',loading:'loading…',
   copyCsv:'Copy CSV',copied:'Copied',copyBlocked:'Copy blocked in this browser',dlThis:'Download this area',
-  chartNote:'Purple: your selection. Grey: global land average. Trend: average change per year, 2020–2023.',
+  chartNote:'Red: your selection. Grey: global land average. Trend: average change per year, 2020–2023.',
   dlTitle:'Download data',dlSub:'Clip the monthly maps to the area and months you need.',
   s1:'Area',s2:'Months',s3:'Format',aCountry:'Country',aRegion:'Region',aSel:'Map selection',aBox:'Coordinates',countryPh:'Type a country…',
   selNone:'Nothing selected on the map yet. Click a cell, draw a box, or pick a country above.',
@@ -299,7 +304,7 @@ en:{citeTitle:'How to cite',citeSub:'If you use these data, please cite both the
   covTitle:'Daily coverage',covSub:'Share of land cells with a fused value each day. The shaded band marks the month on the map.',
   footer:'Monthly means of the daily Fused XCH₄ dataset (Keya et al., 2026), 2020–2023, 0.1°. Full daily data on Zenodo, CC BY 4.0. Basemap and borders: Natural Earth.',
   loadFail:'Could not load data: ',mon:(y,m)=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y,num:n=>n.toLocaleString('en-US')},
-zh:{citeTitle:'引用方式',citeSub:'使用这些数据时，请同时引用论文和数据集。',citePaper:'论文',citeData:'数据集',copyText:'复制引文',copyBib:'复制 BibTeX',title:'融合 XCH₄ 浏览器',data:'数据',thAuto:'主题：自动',thLight:'主题：浅色',thDark:'主题：深色',
+zh:{contact:'联系',citeTitle:'引用方式',citeSub:'使用这些数据时，请同时引用论文和数据集。',citePaper:'论文',citeData:'数据集',copyText:'复制引文',copyBib:'复制 BibTeX',title:'融合 XCH₄ 浏览器',data:'数据',thAuto:'主题：自动',thLight:'主题：浅色',thDark:'主题：深色',
   f1:'全球陆地平均，2020年1月 → 2023年1月',f2:'全球陆地平均，2023年12月',f3:'平均每日陆地覆盖率',
   c1t:'浏览地图',c1d:'播放48幅月度地图，放大任意地区，并滑动对比两个月份。',
   c2t:'选择地点',c2d:'点击网格、框选区域，或选择国家或地区，查看时间序列和趋势。',
@@ -310,7 +315,7 @@ zh:{citeTitle:'引用方式',citeSub:'使用这些数据时，请同时引用论
   cell:'所选网格',cellAt:'0.1° 网格，位于',box:'自定义范围',countryWhere:'国界内的陆地网格',
   trend:'2020–2023 趋势',mean:'2020–2023 平均',nodata:'无数据',loading:'加载中…',
   copyCsv:'复制 CSV',copied:'已复制',copyBlocked:'此浏览器不允许复制',dlThis:'下载此范围',
-  chartNote:'紫色：所选范围。灰色：全球陆地平均。趋势：2020–2023 年平均每年变化。',
+  chartNote:'红色：所选范围。灰色：全球陆地平均。趋势：2020–2023 年平均每年变化。',
   dlTitle:'下载数据',dlSub:'将月度地图裁剪到所需的范围和月份。',
   s1:'范围',s2:'月份',s3:'格式',aCountry:'国家',aRegion:'地区',aSel:'地图选区',aBox:'坐标',countryPh:'输入国家名称…',
   selNone:'地图上尚未选择。请点击网格、框选区域或在上方选择国家。',
@@ -324,7 +329,7 @@ zh:{citeTitle:'引用方式',citeSub:'使用这些数据时，请同时引用论
   covTitle:'每日覆盖率',covSub:'每天有融合值的陆地网格比例。阴影表示地图当前显示的月份。',
   footer:'逐日融合 XCH₄ 数据集（Keya 等，2026）的月平均值，2020–2023，0.1°。完整逐日数据见 Zenodo，CC BY 4.0。底图与国界：Natural Earth。',
   loadFail:'数据加载失败：',mon:(y,m)=>`${y}年${m}月`,num:n=>n.toLocaleString('zh-CN')},
-ko:{citeTitle:'인용 방법',citeSub:'이 자료를 사용할 때는 논문과 데이터셋을 함께 인용해 주세요.',citePaper:'논문',citeData:'데이터셋',copyText:'인용문 복사',copyBib:'BibTeX 복사',title:'융합 XCH₄ 탐색기',data:'자료',thAuto:'테마: 자동',thLight:'테마: 라이트',thDark:'테마: 다크',
+ko:{contact:'문의',citeTitle:'인용 방법',citeSub:'이 자료를 사용할 때는 논문과 데이터셋을 함께 인용해 주세요.',citePaper:'논문',citeData:'데이터셋',copyText:'인용문 복사',copyBib:'BibTeX 복사',title:'융합 XCH₄ 탐색기',data:'자료',thAuto:'테마: 자동',thLight:'테마: 라이트',thDark:'테마: 다크',
   f1:'전 지구 육지 평균, 2020년 1월 → 2023년 1월',f2:'전 지구 육지 평균, 2023년 12월',f3:'일평균 육지 관측 비율',
   c1t:'지도 탐색',c1d:'48개의 월별 지도를 재생하고, 원하는 곳을 확대하고, 두 달을 밀어서 비교하세요.',
   c2t:'장소 선택',c2d:'격자를 클릭하거나 영역을 그리거나 국가·지역을 선택해 시계열과 추세를 확인하세요.',
@@ -335,7 +340,7 @@ ko:{citeTitle:'인용 방법',citeSub:'이 자료를 사용할 때는 논문과 
   cell:'선택한 격자',cellAt:'0.1° 격자 위치',box:'지정한 영역',countryWhere:'국경 안의 육지 격자',
   trend:'2020–2023 추세',mean:'2020–2023 평균',nodata:'자료 없음',loading:'불러오는 중…',
   copyCsv:'CSV 복사',copied:'복사됨',copyBlocked:'이 브라우저에서는 복사할 수 없습니다',dlThis:'이 영역 다운로드',
-  chartNote:'보라색: 선택 영역. 회색: 전 지구 육지 평균. 추세: 2020–2023년 연평균 변화.',
+  chartNote:'빨간색: 선택 영역. 회색: 전 지구 육지 평균. 추세: 2020–2023년 연평균 변화.',
   dlTitle:'데이터 다운로드',dlSub:'필요한 영역과 기간만 잘라 월별 지도를 받으세요.',
   s1:'영역',s2:'기간',s3:'형식',aCountry:'국가',aRegion:'지역',aSel:'지도 선택 영역',aBox:'좌표',countryPh:'국가 이름 입력…',
   selNone:'지도에서 아직 선택하지 않았습니다. 격자를 클릭하거나 영역을 그리거나 위에서 국가를 고르세요.',
@@ -348,7 +353,57 @@ ko:{citeTitle:'인용 방법',citeSub:'이 자료를 사용할 때는 논문과 
   zenNote:'일별 자료나 전체 변수가 필요하신가요?',zenLink:'Zenodo 전체 자료 →',
   covTitle:'일별 관측 비율',covSub:'매일 융합 값이 있는 육지 격자의 비율입니다. 음영은 지도에 표시된 달입니다.',
   footer:'일별 융합 XCH₄ 자료(Keya 외, 2026)의 월평균, 2020–2023, 0.1°. 전체 일별 자료는 Zenodo, CC BY 4.0. 배경 지도와 국경: Natural Earth.',
-  loadFail:'자료를 불러오지 못했습니다: ',mon:(y,m)=>`${y}년 ${m}월`,num:n=>n.toLocaleString('ko-KR')}};
+  loadFail:'자료를 불러오지 못했습니다: ',mon:(y,m)=>`${y}년 ${m}월`,num:n=>n.toLocaleString('ko-KR')},
+de:{contact:'Kontakt',citeTitle:'Zitieren',citeSub:'Wenn Sie diese Daten verwenden, zitieren Sie bitte sowohl den Artikel als auch den Datensatz.',citePaper:'Artikel',citeData:'Datensatz',copyText:'Zitat kopieren',copyBib:'BibTeX kopieren',title:'Fused-XCH₄-Explorer',data:'Daten',thAuto:'Design: automatisch',thLight:'Design: hell',thDark:'Design: dunkel',
+  f1:'globaler Landmittelwert, Jan. 2020 → Jan. 2023',f2:'globaler Landmittelwert, Dez. 2023',f3:'mittlere tägliche Landabdeckung',
+  c1t:'Karten erkunden',c1d:'48 Monatskarten abspielen, beliebig hineinzoomen und zwei Monate per Wischen vergleichen.',
+  c2t:'Ort wählen',c2d:'Eine Zelle anklicken, ein Rechteck ziehen oder ein Land bzw. eine Region wählen, um Zeitreihe und Trend zu sehen.',
+  c3t:'Daten herunterladen',c3d:'Daten für ein Land, eine Region oder ein eigenes Rechteck als NetCDF, GeoTIFF oder CSV.',
+  play:'▶ Abspielen',pause:'❚❚ Pause',mPixel:'Pixel',mBox:'Rechteck',mCompare:'Vergleichen',findPh:'Land oder Region suchen…',
+  hExplore:'Zelle anklicken für die Zeitreihe. Ziehen zum Verschieben, Scrollen zum Zoomen.',hRegion:'Rechteck ziehen für den regionalen Mittelwert.',hCompare:'Griff ziehen, um zwischen den beiden Monaten zu wechseln.',
+  legend:'· Monatsmittel, 0,1°-Zellen',glob:'Globaler Landmittelwert',globWhere:'Karte anklicken, Rechteck ziehen oder Land wählen',
+  cell:'Gewählte Zelle',cellAt:'0,1°-Zelle bei',box:'Ihr Rechteck',countryWhere:'Landzellen innerhalb der Grenze',
+  trend:'Trend 2020–2023',mean:'Mittel 2020–2023',nodata:'keine Daten',loading:'lädt…',
+  copyCsv:'CSV kopieren',copied:'Kopiert',copyBlocked:'Kopieren in diesem Browser blockiert',dlThis:'Dieses Gebiet herunterladen',
+  chartNote:'Rot: Ihre Auswahl. Grau: globaler Landmittelwert. Trend: mittlere Änderung pro Jahr, 2020–2023.',
+  dlTitle:'Daten herunterladen',dlSub:'Monatskarten auf das gewünschte Gebiet und den gewünschten Zeitraum zuschneiden.',
+  s1:'Gebiet',s2:'Monate',s3:'Format',aCountry:'Land',aRegion:'Region',aSel:'Kartenauswahl',aBox:'Koordinaten',countryPh:'Land eingeben…',
+  selNone:'Noch nichts auf der Karte gewählt. Zelle anklicken, Rechteck ziehen oder oben ein Land wählen.',
+  south:'Süd',north:'Nord',west:'West',east:'Ost',coordNote:'Grad. Negative Werte für Süd und West.',
+  from:'Von',to:'Bis',fNc:'Gitter mit Breite, Länge und Zeit. Python, Panoply, GIS.',fTif:'Ein Band pro Monat. QGIS, ArcGIS.',fCsv:'Jede Zelle: Breite, Länge, Monat, XCH₄.',
+  fMeanT:'CSV, Gebietsmittel',fMean:'Ein Wert pro Monat für das ganze Gebiet.',dlBtn:'Herunterladen',preparing:'Wird vorbereitet…',
+  sum:'{area} · {cells} Zellen · {months} Monate · etwa {size}',sumMean:'{area} · {cells} Zellen · {months} Monate',
+  errArea:'Bitte zuerst ein Gebiet wählen.',errBig:'Zu groß für die Verarbeitung im Browser. Wählen Sie weniger Monate, ein kleineres Gebiet, das Gebietsmittel-CSV oder den vollständigen Datensatz auf Zenodo.',
+  errEmpty:'Keine Landzellen in diesem Gebiet.',errTiny:'Dieses Land ist zu klein für das 0,1°-Gitter.',done:'Fertig: {file}',fail:'Download fehlgeschlagen: {e}',
+  zenNote:'Tägliche Daten oder alle Variablen benötigt?',zenLink:'Vollständiger Datensatz auf Zenodo →',
+  covTitle:'Tägliche Abdeckung',covSub:'Anteil der Landzellen mit einem fusionierten Wert pro Tag. Der schattierte Streifen markiert den Monat auf der Karte.',
+  footer:'Monatsmittel des täglichen Fused-XCH₄-Datensatzes (Keya et al., 2026), 2020–2023, 0,1°. Vollständige Tagesdaten auf Zenodo, CC BY 4.0. Grundkarte und Grenzen: Natural Earth.',
+  loadFail:'Daten konnten nicht geladen werden: ',mon:(y,m)=>['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'][m-1]+' '+y,num:n=>n.toLocaleString('de-DE')},
+ja:{contact:'お問い合わせ',citeTitle:'引用方法',citeSub:'本データを利用する際は、論文とデータセットの両方を引用してください。',citePaper:'論文',citeData:'データセット',copyText:'引用文をコピー',copyBib:'BibTeX をコピー',title:'融合 XCH₄ エクスプローラー',data:'データ',thAuto:'テーマ：自動',thLight:'テーマ：ライト',thDark:'テーマ：ダーク',
+  f1:'全球陸域平均、2020年1月 → 2023年1月',f2:'全球陸域平均、2023年12月',f3:'1日あたりの平均陸域カバー率',
+  c1t:'地図を見る',c1d:'48か月分の月別地図を再生し、任意の場所を拡大し、2つの月をスワイプで比較できます。',
+  c2t:'場所を選ぶ',c2d:'セルをクリック、範囲を描画、または国・地域を選んで時系列とトレンドを表示します。',
+  c3t:'データをダウンロード',c3d:'国、地域、または任意の範囲のデータを NetCDF、GeoTIFF、CSV で取得できます。',
+  play:'▶ 再生',pause:'❚❚ 一時停止',mPixel:'ピクセル',mBox:'範囲を描画',mCompare:'比較',findPh:'国または地域を検索…',
+  hExplore:'セルをクリックすると時系列を表示します。ドラッグで移動、スクロールで拡大・縮小。',hRegion:'範囲をドラッグすると領域平均を表示します。',hCompare:'ハンドルをドラッグして2つの月を切り替えます。',
+  legend:'· 月平均、0.1° セル',glob:'全球陸域平均',globWhere:'地図をクリック、範囲を描画、または国を選択',
+  cell:'選択したセル',cellAt:'0.1° セルの位置',box:'描画した範囲',countryWhere:'国境内の陸域セル',
+  trend:'トレンド 2020–2023',mean:'平均 2020–2023',nodata:'データなし',loading:'読み込み中…',
+  copyCsv:'CSV をコピー',copied:'コピーしました',copyBlocked:'このブラウザではコピーできません',dlThis:'この範囲をダウンロード',
+  chartNote:'赤：選択範囲。灰色：全球陸域平均。トレンド：2020–2023年の年平均変化量。',
+  dlTitle:'データをダウンロード',dlSub:'月別地図を必要な範囲と期間で切り出します。',
+  s1:'範囲',s2:'期間',s3:'形式',aCountry:'国',aRegion:'地域',aSel:'地図で選択',aBox:'座標',countryPh:'国名を入力…',
+  selNone:'地図上でまだ何も選択されていません。セルをクリック、範囲を描画、または上で国を選んでください。',
+  south:'南',north:'北',west:'西',east:'東',coordNote:'単位は度。南緯・西経は負の値で入力します。',
+  from:'開始',to:'終了',fNc:'緯度・経度・時間のグリッド。Python、Panoply、GIS。',fTif:'1か月につき1バンド。QGIS、ArcGIS。',fCsv:'全セル：緯度、経度、月、XCH₄。',
+  fMeanT:'CSV（領域平均）',fMean:'範囲全体について1か月に1つの値。',dlBtn:'ダウンロード',preparing:'準備中…',
+  sum:'{area} · {cells} セル · {months} か月 · 約 {size}',sumMean:'{area} · {cells} セル · {months} か月',
+  errArea:'まず範囲を選んでください。',errBig:'ブラウザで処理するには大きすぎます。期間を短くする、範囲を小さくする、領域平均 CSV を選ぶ、または Zenodo の全データをご利用ください。',
+  errEmpty:'この範囲には陸域セルがありません。',errTiny:'この国は 0.1° グリッドには小さすぎます。',done:'完了：{file}',fail:'ダウンロードに失敗しました：{e}',
+  zenNote:'日別データや全変数が必要ですか？',zenLink:'Zenodo の全データ →',
+  covTitle:'日別カバー率',covSub:'各日に融合値がある陸域セルの割合。網掛けは地図に表示中の月を示します。',
+  footer:'日別融合 XCH₄ データセット（Keya et al., 2026）の月平均、2020–2023年、0.1°。日別の全データは Zenodo で公開（CC BY 4.0）。背景地図と国境：Natural Earth。',
+  loadFail:'データを読み込めませんでした：',mon:(y,m)=>`${y}年${m}月`,num:n=>n.toLocaleString('ja-JP')}};
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let LANG=(()=>{const s=store.get('xch4-lang');if(s&&I18N[s])return s;const n=(navigator.language||'en').slice(0,2);return I18N[n]?n:'en'})();
 const t=(k,v)=>{let s=I18N[LANG][k];if(s===undefined)s=I18N.en[k];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
@@ -770,7 +825,7 @@ let countriesP=null;
 function ensureCountries(){if(!countriesP)countriesP=fetch('data/countries.json').then(r=>r.json()).then(d=>{COUNTRIES=d;fillLists();updDl()}).catch(()=>{countriesP=null});return countriesP}
 const norm=s=>(s||'').trim().toLowerCase();
 function findCountry(s){if(!COUNTRIES)return null;const q=norm(s);if(!q)return null;
-  return COUNTRIES.find(c=>norm(cname(c))===q||norm(c.n)===q||norm(c.zh)===q||norm(c.ko)===q)||null}
+  return COUNTRIES.find(c=>norm(cname(c))===q||norm(c.n)===q||norm(c.zh)===q||norm(c.ko)===q||norm(c.de)===q||norm(c.ja)===q)||null}
 function fillLists(){
   const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const cs=COUNTRIES?[...COUNTRIES].sort((a,b)=>cname(a).localeCompare(cname(b),LANG)):[];

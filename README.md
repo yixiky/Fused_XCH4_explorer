@@ -42,27 +42,7 @@ Everything runs in the browser. There is nothing to install and no account to cr
 
 Coordinates are cell centers on the same 0.1° grid as the Zenodo files. Cells without data are empty in the CSV and `-9999` in NetCDF and GeoTIFF.
 
-Need **daily** values or the individual sensor layers? Download the full dataset from [Zenodo](https://doi.org/10.5281/zenodo.20304047).
-
-## Quick start with a downloaded file
-
-```python
-import xarray as xr
-
-ds = xr.open_dataset("fused_xch4_Bangladesh_202101-202212.nc")
-ds["xch4"].mean(dim=["lat", "lon"]).plot()   # monthly time series for the area
-```
-
-## Run it locally
-
-The site is static HTML. Serve the folder with any web server:
-
-```bash
-git clone https://github.com/yixiky/Fused_XCH4_explorer.git
-cd Fused_XCH4_explorer
-python -m http.server 8000
-# open http://localhost:8000
-```
+Need **daily** values or the individual sensor layers? Download the full dataset from [Zenodo](https://doi.org/10.5281/zenodo.20304047). File layout, variables and usage examples are in [jnkeya/Fused_XCH4](https://github.com/jnkeya/Fused_XCH4).
 
 ## How to cite
 
