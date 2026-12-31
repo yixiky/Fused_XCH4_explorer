@@ -280,7 +280,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:16px 0 40px;font
 </div>
 
 <script>
-function cv(n){if(!cv.p){cv.p=document.createElement('i');cv.p.style.display='none';document.body.appendChild(cv.p)}cv.p.style.color='var('+n+')';return getComputedStyle(cv.p).color}
+function cssColor(n){if(!cssColor.p){cssColor.p=document.createElement('i');cssColor.p.style.display='none';document.body.appendChild(cssColor.p)}cssColor.p.style.color='var('+n+')';return getComputedStyle(cssColor.p).color}
 
 {
 const $=id=>document.getElementById(id);
@@ -498,9 +498,9 @@ async function draw(){
   const a=await monthImage(st.mi),b=st.mode==='compare'?await monthImage(st.mi2):null;
   if(tok!==drawToken)return;
   const v=st.view,css=getComputedStyle(document.documentElement),SC=selColor();
-  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=cv('--sea');ctx.fillRect(0,0,W,H);
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=cssColor('--sea');ctx.fillRect(0,0,W,H);
   const deg=()=>ctx.setTransform(DPR*v.s,0,0,DPR*v.s,DPR*v.ox,DPR*v.oy);
-  deg();ctx.fillStyle=cv('--land');ctx.fill(landPath);ctx.imageSmoothingEnabled=false;
+  deg();ctx.fillStyle=cssColor('--land');ctx.fill(landPath);ctx.imageSmoothingEnabled=false;
   // grid cells: row 0 spans 79.95..79.85 N, col 0 spans 180.05W..179.95W  -> image origin at (x=-0.05, y=0.05)
   const X0=G.lon_left+180,Y0=80-G.lat_top,dx=W*st.div;
   const put=img=>ctx.drawImage(img,X0,Y0,G.cols*G.res,G.rows*G.res);
@@ -508,7 +508,7 @@ async function draw(){
     ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.beginPath();ctx.rect(0,0,dx,H);ctx.clip();deg();put(a);ctx.restore();
     ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.beginPath();ctx.rect(dx,0,W-dx,H);ctx.clip();deg();put(b);ctx.restore();
   }else{deg();put(a)}
-  deg();ctx.lineWidth=0.8/v.s;ctx.strokeStyle=cv('--mute');ctx.stroke(landPath);
+  deg();ctx.lineWidth=0.8/v.s;ctx.strokeStyle=cssColor('--mute');ctx.stroke(landPath);
   if(st.sel&&st.sel.path){deg();ctx.lineWidth=2.5/v.s;ctx.strokeStyle=SC;ctx.stroke(st.sel.path)}
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(st.sel&&!st.sel.path){ctx.lineWidth=2.5;ctx.strokeStyle=SC;
@@ -517,10 +517,10 @@ async function draw(){
     else ctx.strokeRect(toX(st.sel.lon0),toY(st.sel.lat1),(st.sel.lon1-st.sel.lon0)*v.s,(st.sel.lat1-st.sel.lat0)*v.s)}
   if(drag&&drag.rect){const r=drag.rect;ctx.setLineDash([6,4]);ctx.lineWidth=2;ctx.strokeStyle=SC;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.setLineDash([])}
   if(b){ctx.fillStyle='#e4002b';ctx.fillRect(dx-1.5,0,3,H);
-    ctx.fillStyle=cv('--bg');ctx.strokeStyle='#e4002b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(dx,H/2,16,0,7);ctx.fill();ctx.stroke();
-    ctx.fillStyle=cv('--ink');ctx.font='600 13px Archivo,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↔',dx,H/2);
+    ctx.fillStyle=cssColor('--bg');ctx.strokeStyle='#e4002b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(dx,H/2,16,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=cssColor('--ink');ctx.font='600 13px Archivo,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↔',dx,H/2);
     const lab=(s,x,al)=>{ctx.font='800 14px Archivo,sans-serif';ctx.textAlign=al;ctx.textBaseline='top';const w=ctx.measureText(s).width+12;
-      ctx.fillStyle=cv('--ink');ctx.fillRect(al==='right'?x-w:x,H-30,w,22);ctx.fillStyle=cv('--bg');ctx.fillText(s,al==='right'?x-6:x+6,H-26)};
+      ctx.fillStyle=cssColor('--ink');ctx.fillRect(al==='right'?x-w:x,H-30,w,22);ctx.fillStyle=cssColor('--bg');ctx.fillText(s,al==='right'?x-6:x+6,H-26)};
     lab(fmtM(st.mi),dx-22,'right');lab(fmtM(st.mi2),dx+22,'left')}
 }
 
@@ -641,7 +641,7 @@ function chart(){const svg=$('chart'),w=svg.clientWidth,h=svg.clientHeight;if(!w
   const L=44,R=8,T=10,B=24,n=cur.length,X=m=>L+(w-L-R)*m/(n-1),Y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo));
   const path=d=>{let s='',pen=false;for(const x of d){if(isNaN(x.v)){pen=false;continue}s+=(pen?'L':'M')+X(x.m).toFixed(1)+' '+Y(x.v).toFixed(1);pen=true}return s};
   const ticks=[],step=(hi-lo)>60?20:(hi-lo)>25?10:5;for(let q=Math.ceil(lo/step)*step;q<=hi;q+=step)ticks.push(q);
-  const css=getComputedStyle(document.documentElement),mute=cv('--mute'),line=cv('--line'),col=st.sel?selColor():'currentColor';
+  const css=getComputedStyle(document.documentElement),mute=cssColor('--mute'),line=cssColor('--line'),col=st.sel?selColor():'currentColor';
   svg.innerHTML=ticks.map(q=>`<line x1="${L}" x2="${w-R}" y1="${Y(q)}" y2="${Y(q)}" stroke="${line}"/><text x="${L-6}" y="${Y(q)+4}" font-size="12" text-anchor="end" fill="${mute}">${q}</text>`).join('')+
     [0,12,24,36].map(m=>`<text x="${X(m)}" y="${h-6}" font-size="12" fill="${mute}">${IDX.months[m].slice(0,4)}</text>`).join('')+
     `<rect x="${X(st.mi)-3}" y="${T}" width="6" height="${h-T-B}" fill="#e4002b" opacity=".12"/>`+
@@ -684,7 +684,7 @@ $('seldl').onclick=()=>{if(st.sel){document.querySelector('input[name=atype][val
 /* ---------- coverage ---------- */
 function covChart(){const svg=$('cov'),w=svg.clientWidth,h=svg.clientHeight;if(!w||!IDX)return;
   const d=IDX.daily,n=d.length,L=36,R=8,T=10,B=24,hi=25,X=i=>L+(w-L-R)*i/(n-1),Y=v=>T+(h-T-B)*(1-v/hi);
-  const css=getComputedStyle(document.documentElement),mute=cv('--mute'),line=cv('--line');
+  const css=getComputedStyle(document.documentElement),mute=cssColor('--mute'),line=cssColor('--line');
   const k=IDX.months[st.mi],a=d.findIndex(x=>x.d.startsWith(k)),b=n-1-[...d].reverse().findIndex(x=>x.d.startsWith(k));
   svg.innerHTML=[0,5,10,15,20,25].map(q=>`<line x1="${L}" x2="${w-R}" y1="${Y(q)}" y2="${Y(q)}" stroke="${line}"/><text x="${L-6}" y="${Y(q)+4}" font-size="12" text-anchor="end" fill="${mute}">${q}%</text>`).join('')+
     `<rect x="${X(a)}" y="${T}" width="${Math.max(2,X(b)-X(a))}" height="${h-T-B}" fill="#e4002b" opacity=".18"/>`+
